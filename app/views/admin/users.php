@@ -1,5 +1,47 @@
-<section class="card"><h1>Comptes employés</h1><p class="muted">L’administrateur crée les comptes, modifie leurs rôles et contrôle leur activation.</p>
-<form method="post" action="/admin/comptes" class="form-grid"><?= csrf_field() ?><div class="field"><label>Nom complet</label><input name="full_name" required></div><div class="field"><label>E-mail</label><input type="email" name="email" required></div><div class="field"><label>Mot de passe temporaire</label><input type="password" name="password" minlength="10" required></div><div class="field"><label>Rôle</label><select name="role"><option value="utilisateur">Utilisateur</option><option value="gestionnaire">Gestionnaire</option><option value="administrateur">Administrateur</option></select></div><div><button class="btn">Créer le compte</button></div></form></section>
-<div class="table-wrap"><table><thead><tr><th>Nom</th><th>E-mail</th><th>Rôle</th><th>État</th><th>Créé le</th><th></th></tr></thead><tbody><?php foreach($users as $user): ?><tr><td><?= e($user['full_name']) ?></td><td><?= e($user['email']) ?></td><td>
-<form class="inline" method="post" action="/admin/comptes/<?= (int)$user['id'] ?>/role"><?= csrf_field() ?><select name="role" onchange="this.form.submit()" <?= (int)$user['id']===(int)$currentUser['id']?'disabled':'' ?>><option value="utilisateur" <?= $user['role']==='utilisateur'?'selected':'' ?>>Utilisateur</option><option value="gestionnaire" <?= $user['role']==='gestionnaire'?'selected':'' ?>>Gestionnaire</option><option value="administrateur" <?= $user['role']==='administrateur'?'selected':'' ?>>Administrateur</option></select></form></td><td><?= $user['is_active']?'Actif':'Désactivé' ?></td><td><?= e($user['created_at']) ?></td><td><form method="post" action="/admin/comptes/<?= (int)$user['id'] ?>/basculer" data-confirm="Modifier l’état de ce compte ?"><?= csrf_field() ?><button class="btn danger small-btn"><?= $user['is_active']?'Désactiver':'Activer' ?></button></form></td></tr><?php endforeach; ?>
-<?php if(!$users): ?><tr><td colspan="6" class="empty">Aucun compte.</td></tr><?php endif; ?></tbody></table></div>
+<section class="card">
+    <h1>Comptes employés</h1>
+    <p class="muted">L’administrateur crée les comptes, modifie leurs rôles et contrôle leur activation.</p>
+    <form method="post" action="/admin/comptes" class="form-grid"><?= csrf_field() ?><div class="field"><label>Nom complet</label><input name="full_name" required></div>
+        <div class="field"><label>E-mail</label><input type="email" name="email" required></div>
+        <div class="field"><label>Mot de passe temporaire</label><input type="password" name="password" minlength="10" required></div>
+        <div class="field"><label>Rôle</label><select name="role">
+                <option value="utilisateur">Utilisateur</option>
+                <option value="gestionnaire">Gestionnaire</option>
+                <option value="administrateur">Administrateur</option>
+            </select></div>
+        <div><button class="btn">Créer le compte</button></div>
+    </form>
+</section>
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>Nom</th>
+                <th>E-mail</th>
+                <th>Rôle</th>
+                <th>État</th>
+                <th>Créé le</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody><?php foreach ($users as $user): ?><tr>
+                    <td><?= e($user['full_name']) ?></td>
+                    <td><?= e($user['email']) ?></td>
+                    <td>
+                        <form class="inline" method="post" action="/admin/comptes/<?= (int)$user['id'] ?>/role"><?= csrf_field() ?><select name="role" onchange="this.form.submit()" <?= (int)$user['id'] === (int)$currentUser['id'] ? 'disabled' : '' ?>>
+                                <option value="utilisateur" <?= $user['role'] === 'utilisateur' ? 'selected' : '' ?>>Utilisateur</option>
+                                <option value="gestionnaire" <?= $user['role'] === 'gestionnaire' ? 'selected' : '' ?>>Gestionnaire</option>
+                                <option value="administrateur" <?= $user['role'] === 'administrateur' ? 'selected' : '' ?>>Administrateur</option>
+                            </select></form>
+                    </td>
+                    <td><?= $user['is_active'] ? 'Actif' : 'Désactivé' ?></td>
+                    <td><?= e($user['created_at']) ?></td>
+                    <td>
+                        <form method="post" action="/admin/comptes/<?= (int)$user['id'] ?>/basculer" data-confirm="Modifier l’état de ce compte ?"><?= csrf_field() ?><button class="btn danger small-btn"><?= $user['is_active'] ? 'Désactiver' : 'Activer' ?></button></form>
+                    </td>
+                </tr><?php endforeach; ?>
+            <?php if (!$users): ?><tr>
+                    <td colspan="6" class="empty">Aucun compte.</td>
+                </tr><?php endif; ?></tbody>
+    </table>
+</div>
