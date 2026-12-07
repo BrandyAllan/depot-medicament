@@ -29,7 +29,16 @@
                     <td><?= e($medicine['category'] ?? '—') ?></td>
                     <td><?= e(trim(($medicine['dosage_form'] ?? '') . ' ' . ($medicine['strength'] ?? ''))) ?></td>
                     <td><?= $medicine['prescription_required'] ? '<span class="pill warn">Requise</span>' : '<span class="pill">Non requise</span>' ?></td>
-                    <td><?= (int)$medicine['stock'] ?> <?= e($medicine['base_unit']) ?></td>
+                    <td>
+                        <?php if ((int) $medicine['stock'] <= 0): ?>
+                            <span class="pill warn">Rupture</span>
+                        <?php elseif (isset($_SESSION['user'])): ?>
+                            <?= (int) $medicine['stock'] ?>
+                            <?= e($medicine['base_unit']) ?>
+                        <?php else: ?>
+                            <span class="pill">Disponible</span>
+                        <?php endif; ?>
+                    </td>
                     <td><?= $medicine['min_price'] === null ? '—' : money($medicine['min_price']) ?></td>
                 </tr><?php endforeach; ?>
             <?php if (!$medicines): ?><tr>

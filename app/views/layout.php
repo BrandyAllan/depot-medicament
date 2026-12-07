@@ -15,7 +15,13 @@
         </nav>
     </header>
     <main class="container">
-        <div class="breadcrumb"><a href="/">Accueil</a> <span>/</span> <?= e($title) ?></div>
+        <div class="breadcrumb">
+            <a href="/">Accueil</a> 
+            <?php if($title != "Accueil"): ?> 
+                <span>/</span>
+                <?= e($title) ?>
+            <?php endif; ?>
+        </div>
         <?php if ($flash): ?><div class="alert <?= e($flash[0]) ?>" role="status"><?= e($flash[1]) ?></div><?php endif; ?>
         <?= $content ?>
     </main>
