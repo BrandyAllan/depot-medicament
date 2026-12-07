@@ -1,0 +1,3 @@
+code,name,category,active_ingredient,strength,dosage_form,requires_prescription,base_unit,alert_threshold,stock_qty,pack1_label,pack1_units,pack1_price_ar,pack2_label,pack2_units,pack2_price_ar,pack3_label,pack3_units,pack3_price_ar
+MED001,Exemple comprimé,Antalgique,Paracétamol,500 mg,Comprimé,non,comprimé,20,1000,Comprimé,1,100,Plaquette,10,900,Boîte,100,8000
+MED002,Exemple sirop,Antalgique,Paracétamol,120 mg/5 ml,Sirop,non,flacon,5,30,Flacon,1,6000,,,,,
