@@ -38,18 +38,105 @@ document.addEventListener('DOMContentLoaded', () => {
   const addMedicine = med => {
     if (!lines) return;
     if (lines.querySelector(`[data-med-id="${med.id}"]`)) return;
-    const row = document.createElement('div'); row.className = 'row sale-row'; row.dataset.medId = med.id;
-    const name = document.createElement('div'); name.className = 'field row-product';
-    const label = document.createElement('label'); label.textContent = `${med.name} · stock ${med.stock} ${med.base_unit}`;
-    const hidden = document.createElement('input'); hidden.type = 'hidden'; hidden.name = 'medicine_id[]'; hidden.value = med.id; name.append(label, hidden);
-    const packField = document.createElement('div'); packField.className = 'field'; const packLabel = document.createElement('label'); packLabel.textContent = 'Conditionnement';
-    const select = document.createElement('select'); select.name = 'packaging_id[]';
-    (med.packagings || []).forEach(pack => { const option = document.createElement('option'); option.value = pack.id; option.dataset.price = pack.price_ar; option.textContent = `${pack.label} · ${fmt(parseInt(pack.price_ar, 10))}`; select.appendChild(option); }); packField.append(packLabel, select);
-    const qtyField = document.createElement('div'); qtyField.className = 'field'; const qtyLabel = document.createElement('label'); qtyLabel.textContent = 'Quantité'; const qty = document.createElement('input'); qty.type = 'number'; qty.name = 'quantity[]'; qty.min = '1'; qty.value = '1'; qty.required = true; qtyField.append(qtyLabel, qty);
-    const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'btn danger small-btn remove-row'; remove.textContent = '×'; remove.setAttribute('aria-label', 'Retirer');
-    const subtotal = document.createElement('small'); subtotal.className = 'line-subtotal muted'; subtotal.textContent = fmt(parseInt(select.selectedOptions[0]?.dataset.price || '0', 10));
-    qtyField.appendChild(subtotal); row.append(name, packField, qtyField, remove); lines.appendChild(row);
-    row.addEventListener('input', updateTotal); row.addEventListener('change', updateTotal); updateTotal();
+
+    const row = document.createElement('div');
+    row.className = 'row sale-row';
+    row.dataset.medId = med.id;
+    row.style.display = 'grid';
+    row.style.gridTemplateColumns = 'minmax(220px, 2fr) minmax(160px, 1.3fr) 95px 110px auto';
+    row.style.gap = '12px';
+    row.style.alignItems = 'center';
+    row.style.padding = '10px 0';
+    row.style.borderBottom = '1px solid rgba(0, 0, 0, 0.08)';
+
+    // Colonne 1 : Nom + stock
+    const name = document.createElement('div');
+    name.className = 'field row-product';
+    name.style.margin = '0';
+
+    const label = document.createElement('label');
+    label.style.display = 'block';
+    label.style.fontWeight = '600';
+    label.textContent = med.name;
+
+    const stockHint = document.createElement('small');
+    stockHint.className = 'muted';
+    stockHint.textContent = `Stock : ${med.stock} ${med.base_unit}`;
+
+    const hidden = document.createElement('input');
+    hidden.type = 'hidden';
+    hidden.name = 'medicine_id[]';
+    hidden.value = med.id;
+
+    name.append(label, stockHint, hidden);
+
+    // Colonne 2 : Conditionnement
+    const packField = document.createElement('div');
+    packField.className = 'field';
+    packField.style.margin = '0';
+
+    const packLabel = document.createElement('label');
+    packLabel.textContent = 'Conditionnement';
+
+    const select = document.createElement('select');
+    select.name = 'packaging_id[]';
+    select.style.width = '100%';
+
+    (med.packagings || []).forEach(pack => {
+      const option = document.createElement('option');
+      option.value = pack.id;
+      option.dataset.price = pack.price_ar;
+      option.textContent = `${pack.label} · ${fmt(parseInt(pack.price_ar, 10))}`;
+      select.appendChild(option);
+    });
+
+    packField.append(packLabel, select);
+
+    // Colonne 3 : Quantité
+    const qtyField = document.createElement('div');
+    qtyField.className = 'field';
+    qtyField.style.margin = '0';
+
+    const qtyLabel = document.createElement('label');
+    qtyLabel.textContent = 'Quantité';
+
+    const qty = document.createElement('input');
+    qty.type = 'number';
+    qty.name = 'quantity[]';
+    qty.min = '1';
+    qty.value = '1';
+    qty.required = true;
+    qty.style.width = '100%';
+
+    qtyField.append(qtyLabel, qty);
+
+    // Colonne 4 : Sous-total de la ligne
+    const subtotalWrap = document.createElement('div');
+    subtotalWrap.style.textAlign = 'right';
+
+    const subtotalLabel = document.createElement('div');
+    subtotalLabel.className = 'muted small';
+    subtotalLabel.textContent = 'Sous-total';
+
+    const subtotal = document.createElement('strong');
+    subtotal.className = 'line-subtotal';
+    subtotal.textContent = fmt(parseInt(select.selectedOptions[0]?.dataset.price || '0', 10));
+
+    subtotalWrap.append(subtotalLabel, subtotal);
+
+    // Colonne 5 : Bouton retirer
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'btn danger small-btn remove-row';
+    remove.textContent = '×';
+    remove.setAttribute('aria-label', 'Retirer');
+
+    row.append(name, packField, qtyField, subtotalWrap, remove);
+    lines.appendChild(row);
+
+    row.addEventListener('input', updateTotal);
+    row.addEventListener('change', updateTotal);
+    updateTotal();
   };
   search?.addEventListener('input', () => {
     clearTimeout(timer); const q = search.value.trim(); if (q.length < 2) { results.innerHTML = ''; return; }

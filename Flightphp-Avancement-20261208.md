@@ -73,18 +73,18 @@ Stock dans une autre table du coup il faut le modifier séparement lors des upda
 | Création d'une commande avec plusieurs lignes                                | [x]  | 08/12/2026 | 4132                                   |
 | Prix unitaire copié dans la ligne (`unit_price`)                             | [x]  | 08/12/2026 | 4132                                   |
 | Total de la commande recalculé à chaque modification des lignes               | [x]  | 08/12/2026 | 4132                                   |
-| Statuts (draft, validated, delivered, cancelled) et changements de statut    | [ ]  | …          | … |                                    
+| Statuts (draft, validated, delivered, cancelled) et changements de statut    | [x]  | …          | … |                                    
 | Liste et détail d'une commande avec le client et les lignes                  | [x]  | 08/12/2026 | 4132                                   |
-| Un utilisateur ne modifie que ses propres commandes                           | [ ]  | …          | … |                                   
-| Annulation d'une commande par le gestionnaire                                | [ ]  | …          | … |                                    
+| Un utilisateur ne modifie que ses propres commandes                           | [x]  | …          | … |                                   
+| Annulation d'une commande par le gestionnaire                                | [x]  | …          | … |                                    
 
 **Explication en 3 lignes : comment le total d'une commande est calculé et pourquoi le prix unitaire est copié :**
-* =>
-* => le prix unitaire est copié pour mieux faciliter
+* => Le montant de chaque ligne vaut `quantité × prix unitaire` (`unit_price`), et le total de la commande correspond à la somme de ses lignes, recalculée côté serveur lors de la création ou de la modification
+* => Le prix unitaire est copié dans la ligne au moment de la vente pour figer le prix réel pratiqué à cet instant et garder l'historique exact de la transaction evitant aisni que les anciennes commandes soient faussées si le tarif d'un médicament change dans le catalogue
 
-**Explication en 3 lignes : comment le total d'une commande est calculé et pourquoi le prix unitaire est copié :**
-
-…
+**Remarque**
+=> Pour notre application, la vente n'a pas vraiment de statut car l'achat et la livraison des médicaments se font uniquement dans les points de ventes. Les seuls status pour nos ventes sont par rapport au payement car le client peut payer en plusieur fois son achat.
+    
 
 **Test réalisé pour vérifier la règle des droits (exemple : un utilisateur ouvre la commande d'un autre) et résultat :**
 
