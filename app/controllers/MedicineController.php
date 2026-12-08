@@ -43,7 +43,7 @@ class MedicineController {
             $q, $page, $limit, $sort, $dir,
             $category, $form, $prescription, $minPrice, $maxPrice
         );
-        
+
         render_view('medicines/index', 'Gestion médicaments', [
             'medicines' => $medecines, 
             'q' => $q, 
@@ -125,5 +125,9 @@ class MedicineController {
         }
 
         redirect_to('/gestion/medicaments');
+    }
+
+    public static function store() {
+        
     }
 }

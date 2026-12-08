@@ -357,4 +357,118 @@ class MedicineRepository
         $stmt->execute([$medicineId]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
+
+    public function findIdByCode(string $code): ?int
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT id FROM medicines WHERE code = ? COLLATE NOCASE'
+        );
+        $stmt->execute([$code]);
+
+        $id = $stmt->fetchColumn();
+
+        return $id === false ? null : (int) $id;
+    }
+
+    public function createFromImport(array $row): int
+    {
+        $categoryId = $this->categoryId(trim($row['category'] ?? ''));
+
+        $stmt = $this->pdo->prepare(
+            'INSERT INTO medicines (
+                code, name, active_ingredient, strength, dosage_form,
+                prescription_required, base_unit, category_id, alert_threshold
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        );
+
+        $requiresPrescription = in_array(
+            strtolower($row['requires_prescription'] ?? ''),
+            ['1', 'oui', 'yes', 'true'],
+            true
+        ) ? 1 : 0;
+
+        $stmt->execute([
+            trim($row['code']),
+            trim($row['name']),
+            trim($row['active_ingredient'] ?? ''),
+            trim($row['strength'] ?? ''),
+            trim($row['dosage_form']),
+            $requiresPrescription,
+            trim($row['base_unit']),
+            $categoryId,
+            max(0, (int) ($row['alert_threshold'] ?? 0)),
+        ]);
+
+        $medicineId = (int) $this->pdo->lastInsertId();
+
+        $packagingStmt = $this->pdo->prepare(
+            'INSERT INTO medicine_packagings
+                (medicine_id, label, units_per_pack, price_ar)
+            VALUES (?, ?, ?, ?)'
+        );
+
+        for ($number = 1; $number <= 10; $number++) {
+            $label = trim($row["pack{$number}_label"] ?? '');
+
+            if ($label === '') {
+                continue;
+            }
+
+            $units = filter_var(
+                $row["pack{$number}_units"] ?? null,
+                FILTER_VALIDATE_INT
+            );
+            $price = filter_var(
+                $row["pack{$number}_price_ar"] ?? null,
+                FILTER_VALIDATE_INT
+            );
+
+            if ($units === false || $units < 1 || $price === false || $price < 0) {
+                throw new \RuntimeException("Conditionnement {$number} invalide.");
+            }
+
+            $packagingStmt->execute([$medicineId, $label, $units, $price]);
+        }
+
+        return $medicineId;
+    }
+
+    public function createImportBatch(string $kind, string $filename, int $userId): int
+    {
+        $stmt = $this->pdo->prepare(
+            'INSERT INTO import_batches (kind, filename, imported_by) VALUES (?, ?, ?)'
+        );
+        $stmt->execute([$kind, $filename, $userId]);
+
+        return (int) $this->pdo->lastInsertId();
+    }
+
+    public function addImportedStock(
+        int $medicineId,
+        string $kind,
+        int $quantity,
+        int $batchId,
+        int $userId
+    ): void {
+        if ($quantity <= 0) {
+            return;
+        }
+
+        $movementKind = $kind === 'initial' ? 'opening' : 'restock';
+
+        $stmt = $this->pdo->prepare(
+            'INSERT INTO stock_movements
+                (medicine_id, kind, quantity_base, import_batch_id, created_by)
+            VALUES (?, ?, ?, ?, ?)'
+        );
+        $stmt->execute([$medicineId, $movementKind, $quantity, $batchId, $userId]);
+    }
+
+    public function finishImportBatch(int $batchId, int $rowsOk, int $rowsError): void
+    {
+        $stmt = $this->pdo->prepare(
+            'UPDATE import_batches SET rows_ok = ?, rows_error = ? WHERE id = ?'
+        );
+        $stmt->execute([$rowsOk, $rowsError, $batchId]);
+    }
 }
