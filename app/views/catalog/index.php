@@ -47,4 +47,10 @@
         </tbody>
     </table>
 </div>
-<?php if ($pages > 1): ?><div class="pagination"><?php for ($number = 1; $number <= $pages; $number++): ?><a href="?q=<?= urlencode($q) ?>&page=<?= $number ?>"><?= $number ?></a><?php endfor; ?></div><?php endif; ?>
+<?php if ($pages > 1): ?>
+    <div class="pagination">
+        <?php for ($number = 1; $number <= $pages; $number++): ?>
+            <a href="?q=<?= urlencode($q) ?>&page=<?= $number ?>"><?= $number ?></a>
+        <?php endfor; ?>
+    </div>
+<?php endif; ?>
