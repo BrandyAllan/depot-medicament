@@ -1,3 +1,27 @@
+<?php
+$sortLink = function (string $column) use ($sort, $dir, $q): string {
+    $nextDir = ($sort === $column && $dir === 'ASC') ? 'desc' : 'asc';
+
+    return '?' . http_build_query([
+        'q' => $q,
+        'sort' => $column,
+        'dir' => $nextDir,
+        'page' => 1,
+    ]);
+};
+
+$arrow = function (string $column) use ($sort, $dir): string {
+    if ($sort !== $column) {
+        return '<span class="sort-indicator" aria-hidden="true">↕</span>';
+    }
+
+    $icon = $dir === 'ASC' ? '↑' : '↓';
+
+    return '<span class="sort-indicator active" aria-hidden="true">'
+        . $icon .
+    '</span>';
+};
+?>
 <section class="card">
     <div class="toolbar">
         <div>
@@ -5,6 +29,8 @@
             <p class="muted">Recherche par nom, code, principe actif ou dosage.</p>
         </div>
         <form class="filters" method="get">
+            <input type="hidden" name="sort" value="<?= e($sort) ?>">
+            <input type="hidden" name="dir" value="<?= e(strtolower($dir)) ?>">
             <div class="field"><label for="q">Recherche</label><input id="q" name="q" value="<?= e($q) ?>" placeholder="Ex. paracétamol"></div><button class="btn">Rechercher</button>
         </form>
     </div>
@@ -13,12 +39,41 @@
     <table>
         <thead>
             <tr>
-                <th>Médicament</th>
-                <th>Catégorie</th>
-                <th>Forme / dosage</th>
-                <th>Ordonnance</th>
-                <th>Stock</th>
-                <th>Prix à partir de</th>
+                <th class="sortable <?= $sort === 'name' ? 'sorted' : '' ?>">
+                    <a href="<?= e($sortLink('name')) ?>">
+                        Médicament<?= $arrow('name') ?>
+                    </a>
+                </th>
+
+                <th class="sortable <?= $sort === 'category' ? 'sorted' : '' ?>">
+                    <a href="<?= e($sortLink('category')) ?>">
+                        Catégorie<?= $arrow('category') ?>
+                    </a>
+                </th>
+
+                <th class="sortable <?= $sort === 'form' ? 'sorted' : '' ?>">
+                    <a href="<?= e($sortLink('form')) ?>">
+                        Forme / dosage<?= $arrow('form') ?>
+                    </a>
+                </th>
+
+                <th class="sortable <?= $sort === 'prescription' ? 'sorted' : '' ?>">
+                    <a href="<?= e($sortLink('prescription')) ?>">
+                        Ordonnance<?= $arrow('prescription') ?>
+                    </a>
+                </th>
+
+                <th class="sortable <?= $sort === 'stock' ? 'sorted' : '' ?>">
+                    <a href="<?= e($sortLink('stock')) ?>">
+                        Stock<?= $arrow('stock') ?>
+                    </a>
+                </th>
+
+                <th class="sortable <?= $sort === 'price' ? 'sorted' : '' ?>">
+                    <a href="<?= e($sortLink('price')) ?>">
+                        Prix à partir de<?= $arrow('price') ?>
+                    </a>
+                </th>
             </tr>
         </thead>
         <tbody>
@@ -47,4 +102,17 @@
         </tbody>
     </table>
 </div>
-<?php if ($pages > 1): ?><div class="pagination"><?php for ($number = 1; $number <= $pages; $number++): ?><a href="?q=<?= urlencode($q) ?>&page=<?= $number ?>"><?= $number ?></a><?php endfor; ?></div><?php endif; ?>
+<?php if ($pages > 1): ?>
+    <div class="pagination">
+        <?php for ($number = 1; $number <= $pages; $number++): ?>
+            <a href="?<?= e(http_build_query([
+                'q' => $q,
+                'sort' => $sort,
+                'dir' => strtolower($dir),
+                'page' => $number,
+            ])) ?>">
+                <?= $number ?>
+            </a>
+        <?php endfor; ?>
+    </div>
+<?php endif; ?>

@@ -6,15 +6,15 @@
 
 ## Identité du binôme
 
-| Champ | Valeur |
-|---|---|
-| Membre 1 (user git) | … |
-| ETU 1 (numéro étudiant du membre 1) | … |
-| Membre 2 (user git) | … |
-| ETU 2 (numéro étudiant du membre 2) | … |
-| Contexte choisi (gargote, papeterie, autre) | … |
-| Nom du projet | … |
-| Adresse du dépôt Git | … |
+| Champ                                       | Valeur                                           |
+| ------------------------------------------- | ------------------------------------------------ |
+| Membre 1 (user git)                         | Hotiana-09                                       |
+| ETU 1 (numéro étudiant du membre 1)         | 4132                                             |
+| Membre 2 (user git)                         | BrandyAllan                                      |
+| ETU 2 (numéro étudiant du membre 2)         | 4201                                             |
+| Contexte choisi (gargote, papeterie, autre) | Application de gestion d'un dépôt de médicaments |
+| Nom du projet                               | Dépôt Santé                                      |
+| Adresse du dépôt Git                        | https://github.com/BrandyAllan/depot-medicament  |
 
 **Légende des statuts :** `À faire` · `En cours` · `Terminé` · `Bloqué`
 
@@ -22,11 +22,11 @@
 
 ## Prérequis : niveau 1 validé
 
-- [ ] Inscription, connexion et déconnexion fonctionnent (mot de passe haché)
-- [ ] Les rôles et la protection des routes fonctionnent
-- [ ] Les clients : liste, détail, création, modification et suppression avec confirmation
+- [x] Inscription, connexion et déconnexion fonctionnent (mot de passe haché)
+- [x] Les rôles et la protection des routes fonctionnent
+- [x] Les clients : liste, détail, création, modification et suppression avec confirmation
 - [ ] La base SQLite se recrée à partir de `schema.sql` et `seed.sql`
-- [ ] Le `README` permet de lancer le projet
+- [x] Le `README` permet de lancer le projet
 
 **Points du niveau 1 encore fragiles à corriger avant de continuer :** …
 
@@ -34,34 +34,34 @@
 
 ## Vue d'ensemble
 
-| # | Étape | Statut | Date de fin |
-|---|---|---|---|
-| 1 | Produits et catégories | À faire | … |
-| 2 | Commandes et lignes de commande | À faire | … |
-| 3 | Tri, recherche et filtres | À faire | … |
-| 4 | Formulaires complets | À faire | … |
-| 5 | Suppression logique et suppression définitive | À faire | … |
-| 6 | Tableau de bord | À faire | … |
-| 7 | Profil et paramètres | À faire | … |
-| 8 | Navigation et retours à l'utilisateur | À faire | … |
-| 9 | Design finalisé | À faire | … |
-| 10 | Jalon final et démonstration | À faire | … |
+| #   | Étape                                         | Statut  | Date de fin |
+| --- | --------------------------------------------- | ------- | ----------- |
+| 1   | Produits et catégories                        | À faire | 08/12/2026  |
+| 2   | Commandes et lignes de commande               | À faire | …           |
+| 3   | Tri, recherche et filtres                     | À faire | …           |
+| 4   | Formulaires complets                          | À faire | …           |
+| 5   | Suppression logique et suppression définitive | À faire | …           |
+| 6   | Tableau de bord                               | À faire | …           |
+| 7   | Profil et paramètres                          | À faire | …           |
+| 8   | Navigation et retours à l'utilisateur         | À faire | …           |
+| 9   | Design finalisé                               | À faire | …           |
+| 10  | Jalon final et démonstration                  | À faire | …           |
 
 ---
 
 ## Étape 1 : Produits et catégories
 
-| Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
-|---|---|---|---|
-| Tables `Category` et `Product` ajoutées au schéma | [ ] | … | … |
-| Liste des produits avec leur catégorie | [ ] | … | … |
-| Détail d'un produit | [ ] | … | … |
-| Création et modification d'un produit (prix, stock, catégorie) | [ ] | … | … |
-| Droits : lecture pour l'utilisateur, écriture pour le gestionnaire | [ ] | … | … |
+| Fonction                                                           | Fait | Date       | Réalisé par (ETU 1, ETU 2 ou les deux) |
+| ------------------------------------------------------------------ | ---- | ---------- | -------------------------------------- |
+| Tables `Category` et `Product` ajoutées au schéma                  | [x]  | 08/12/2026 | 4201                                   |
+| Liste des produits avec leur catégorie                             | [x]  | 08/12/2026 | 4201                                   |
+| Détail d'un produit                                                | [x]  | 08/12/2026 | 4201                                   |
+| Création et modification d'un produit (prix, stock, catégorie)     | [x]  | 08/12/2026 | 4201                                   |
+| Droits : lecture pour l'utilisateur, écriture pour le gestionnaire | [x]  | 08/12/2026 | 4201                                   |
 
 **Choix de modélisation justifiés (clés étrangères, contraintes sur le prix et le stock) :**
 
-…
+Stock dans une autre table du coup il faut le modifier séparement lors des update
 
 ---
 
