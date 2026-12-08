@@ -23,6 +23,20 @@ class CatalogController
             'price',
         ];
 
+        $category = is_string($_GET['category'] ?? null) ? trim($_GET['category']) : '';
+        $form = is_string($_GET['form'] ?? null) ? $_GET['form'] : '';
+        $prescription = in_array($_GET['prescription'] ?? '', ['oui', 'non'], true)
+            ? $_GET['prescription']
+            : '';
+
+        $readPrice = static fn($value): ?int =>
+            is_string($value) && $value !== '' && ctype_digit($value)
+                ? (int) $value
+                : null;
+
+        $minPrice = $readPrice($_GET['min_price'] ?? '');
+        $maxPrice = $readPrice($_GET['max_price'] ?? '');
+
         $sortQuery = $_GET['sort'] ?? 'name';
         $sort = is_string($sortQuery)
             && in_array($sortQuery, $allowedSorts, true)
@@ -34,16 +48,16 @@ class CatalogController
             ? 'DESC'
             : 'ASC';
 
-        $total = $repository->countAvailableMedicines($q);
+
+        $total = $repository->countAvailableMedicines(
+            $q, $category, $form, $prescription, $minPrice, $maxPrice
+        );
         $pages = max(1, (int) ceil($total / $limit));
         $page = min($page, $pages);
 
         $medicines = $repository->getAvailableMedicines(
-            $q,
-            $page,
-            $limit,
-            $sort,
-            $dir
+            $q, $page, $limit, $sort, $dir,
+            $category, $form, $prescription, $minPrice, $maxPrice
         );
 
         render_view('catalog/index', 'Médicaments', [
@@ -53,6 +67,13 @@ class CatalogController
             'pages' => $pages,
             'sort' => $sort,
             'dir' => $dir,
+            'categories' => $repository->getAvailableCategories(),
+            'formOptions' => $repository->getFormFilters(),
+            'selectedCategory' => $category,
+            'selectedForm' => $form,
+            'selectedPrescription' => $prescription,
+            'minPrice' => $minPrice,
+            'maxPrice' => $maxPrice,
         ]);
     }
 

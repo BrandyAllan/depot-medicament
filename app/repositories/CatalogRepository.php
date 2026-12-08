@@ -15,11 +15,50 @@ class CatalogRepository
         'price' => 'min_price',
     ];
 
+    private const FORM_FILTERS = [
+        'comprime' => ['label' => 'Comprimés', 'pattern' => '%comprimé%'],
+        'gelule' => ['label' => 'Gélules', 'pattern' => '%gélule%'],
+        'sirop' => ['label' => 'Sirops', 'pattern' => '%sirop%'],
+        'injectable' => ['label' => 'Solutions injectables', 'pattern' => '%injectable%'],
+        'suppositoire' => ['label' => 'Suppositoires', 'pattern' => '%suppositoire%'],
+        'creme' => ['label' => 'Crèmes', 'pattern' => '%crème%'],
+        'pommade' => ['label' => 'Pommades', 'pattern' => '%pommade%'],
+        'collyre' => ['label' => 'Collyres', 'pattern' => '%collyre%'],
+    ];
+
     public function __construct(private PDO $pdo)
     {
     }
 
-    private function availableWhere(string $q): array
+    public function getFormFilters(): array
+    {
+        $options = [];
+
+        foreach (self::FORM_FILTERS as $key => $filter) {
+            $options[$key] = $filter['label'];
+        }
+
+        return $options;
+    }
+
+    public function getAvailableCategories(): array
+    {
+        $stmt = $this->pdo->query("
+            SELECT DISTINCT c.name
+            FROM categories c
+            JOIN medicines m ON m.category_id = c.id
+            WHERE m.is_active = 1
+            AND COALESCE((
+                SELECT SUM(sm.quantity_base)
+                FROM stock_movements sm
+                WHERE sm.medicine_id = m.id
+            ), 0) > 0
+            ORDER BY c.name
+        ");
+
+        return $stmt->fetchAll(PDO::FETCH_COLUMN);
+    }
+    private function availableWhere(string $q, $category, $form, $prescription, $minPrice, $maxPrice): array
     {
         $where = '
             m.is_active = 1
@@ -52,16 +91,61 @@ class CatalogRepository
             ];
         }
 
+        if ($category !== '') {
+            $where .= ' AND c.name = :category';
+            $params[':category'] = $category;
+        }
+
+        if (isset(self::FORM_FILTERS[$form])) {
+            $where .= ' AND m.dosage_form LIKE :form COLLATE NOCASE';
+            $params[':form'] = self::FORM_FILTERS[$form]['pattern'];
+        }
+
+        if ($prescription === 'oui' || $prescription === 'non') {
+            $where .= ' AND m.prescription_required = :prescription';
+            $params[':prescription'] = $prescription === 'oui' ? 1 : 0;
+        }
+
+        $priceSql = '(SELECT MIN(p.price_ar)
+                    FROM medicine_packagings p
+                    WHERE p.medicine_id = m.id AND p.is_active = 1)';
+
+        if ($minPrice !== null) {
+            $where .= " AND $priceSql >= :min_price";
+            $params[':min_price'] = $minPrice;
+        }
+
+        if ($maxPrice !== null) {
+            $where .= " AND $priceSql <= :max_price";
+            $params[':max_price'] = $maxPrice;
+        }
+
         return [$where, $params];
     }
 
-    public function countAvailableMedicines(string $q): int
-    {
-        [$where, $params] = $this->availableWhere($q);
-
-        $stmt = $this->pdo->prepare(
-            "SELECT COUNT(*) FROM medicines m WHERE $where"
+    public function countAvailableMedicines(
+        string $q,
+        string $category = '',
+        string $form = '',
+        string $prescription = '',
+        ?int $minPrice = null,
+        ?int $maxPrice = null
+    ): int {
+        [$where, $params] = $this->availableWhere(
+            $q,
+            $category,
+            $form,
+            $prescription,
+            $minPrice,
+            $maxPrice
         );
+
+        $stmt = $this->pdo->prepare("
+            SELECT COUNT(*)
+            FROM medicines m
+            LEFT JOIN categories c ON c.id = m.category_id
+            WHERE $where
+        ");
         $stmt->execute($params);
 
         return (int) $stmt->fetchColumn();
@@ -72,13 +156,24 @@ class CatalogRepository
         int $page,
         int $limit,
         string $sort = 'name',
-        string $dir = 'ASC'
+        string $dir = 'ASC',
+        string $category = '',
+        string $form = '',
+        string $prescription = '',
+        ?int $minPrice = null,
+        ?int $maxPrice = null
     ): array {
-        [$where, $params] = $this->availableWhere($q);
+        [$where, $params] = $this->availableWhere(
+            $q,
+            $category,
+            $form,
+            $prescription,
+            $minPrice,
+            $maxPrice
+        );
 
         $orderBy = self::SORT_COLUMNS[$sort] ?? self::SORT_COLUMNS['name'];
         $direction = strtoupper($dir) === 'DESC' ? 'DESC' : 'ASC';
-
         $limit = max(1, $limit);
         $offset = (max(1, $page) - 1) * $limit;
 
@@ -94,8 +189,7 @@ class CatalogRepository
                 (
                     SELECT MIN(p.price_ar)
                     FROM medicine_packagings p
-                    WHERE p.medicine_id = m.id
-                      AND p.is_active = 1
+                    WHERE p.medicine_id = m.id AND p.is_active = 1
                 ) AS min_price
             FROM medicines m
             LEFT JOIN categories c ON c.id = m.category_id
@@ -107,7 +201,8 @@ class CatalogRepository
         $stmt = $this->pdo->prepare($sql);
 
         foreach ($params as $placeholder => $value) {
-            $stmt->bindValue($placeholder, $value, PDO::PARAM_STR);
+            $type = is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR;
+            $stmt->bindValue($placeholder, $value, $type);
         }
 
         $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);

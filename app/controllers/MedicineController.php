@@ -11,8 +11,7 @@ class MedicineController {
         $q = trim($_GET['q'] ?? '');
         $page = max(1, (int)($_GET['page'] ?? 1));
         $limit = 20;
-        $total = $medecinesRepo->countMedicines($q);
-        $pages = max(1, (int)ceil($total / $limit));
+        
         $sort = $_GET['sort'] ?? 'name';
         $dir = strtolower($_GET['dir'] ?? 'asc') === 'desc' ? 'DESC' : 'ASC';
 
@@ -20,13 +19,52 @@ class MedicineController {
         if (!in_array($sort, $allowedSorts, true)) {
             $sort = 'name';
         }
-        $medecines = $medecinesRepo->getMedicines($q, $page, $limit, $sort, $dir);
-        render_view('medicines/index', 'Gestion médicaments', ['medicines' => $medecines, 'q' => $q, 'pages' => $pages, 'sort' => $sort, 'dir' => $dir]);
+
+        $category = is_string($_GET['category'] ?? null) ? trim($_GET['category']) : '';
+        $form = is_string($_GET['form'] ?? null) ? $_GET['form'] : '';
+        $prescription = in_array($_GET['prescription'] ?? '', ['oui', 'non'], true)
+            ? $_GET['prescription']
+            : '';
+
+        $readPrice = static fn($value): ?int =>
+            is_string($value) && $value !== '' && ctype_digit($value)
+                ? (int) $value
+                : null;
+
+        $minPrice = $readPrice($_GET['min_price'] ?? '');
+        $maxPrice = $readPrice($_GET['max_price'] ?? '');
+
+        $total = $medecinesRepo->countMedicines(
+            $q, $category, $form, $prescription, $minPrice, $maxPrice
+        );
+        $pages = max(1, (int)ceil($total / $limit));
+
+        $medecines = $medecinesRepo->getMedicines(
+            $q, $page, $limit, $sort, $dir,
+            $category, $form, $prescription, $minPrice, $maxPrice
+        );
+        
+        render_view('medicines/index', 'Gestion médicaments', [
+            'medicines' => $medecines, 
+            'q' => $q, 
+            'pages' => $pages, 
+            'sort' => $sort, 
+            'dir' => $dir,
+            'categories' => $medecinesRepo->getCategories(),
+            'formOptions' => $medecinesRepo->getFormFilters(),
+            'selectedCategory' => $category,
+            'selectedForm' => $form,
+            'selectedPrescription' => $prescription,
+            'minPrice' => $minPrice,
+            'maxPrice' => $maxPrice
+        ]);
     }
 
     public static function createForm() {
         require_roles(['gestionnaire', 'administrateur']);
-        render_view('medicines/form', 'Nouveau médicament', ['editing' => false, 'action' => '/gestion/medicaments', 'medicine' => [], 'packagings' => [['label' => 'Unité', 'units_per_pack' => 1, 'price_ar' => 0]], 'fields' => self::fields(false)]);
+        $medecinesRepo = new MedicineRepository(db());
+
+        render_view('medicines/form', 'Nouveau médicament', ['editing' => false, 'action' => '/gestion/medicaments', 'medicine' => [], 'packagings' => [['label' => 'Unité', 'units_per_pack' => 1, 'price_ar' => 0]], 'fields' => $medecinesRepo->fields(false)]);
     }
 
     public static function editForm(string $id) {
