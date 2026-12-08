@@ -84,7 +84,6 @@ Stock dans une autre table du coup il faut le modifier séparement lors des upda
 
 **Remarque**
 => Pour notre application, la vente n'a pas vraiment de statut car l'achat et la livraison des médicaments se font uniquement dans les points de ventes. Les seuls status pour nos ventes sont par rapport au payement car le client peut payer en plusieur fois son achat.
-    
 
 **Test réalisé pour vérifier la règle des droits (exemple : un utilisateur ouvre la commande d'un autre) et résultat :**
 
@@ -126,9 +125,9 @@ La form envoie les parametres du filtre en methode get, le controller concerné 
 
 ## Étape 5 : Suppression logique et suppression définitive
 
-- [ ] Champ `deleted_at` présent sur les entités concernées
-- [ ] La suppression normale remplit `deleted_at` au lieu d'effacer la ligne
-- [ ] Les listes et les recherches ignorent les lignes supprimées
+- [x] Champ `deleted_at` présent sur les entités concernées
+- [x] La suppression normale remplit `deleted_at` au lieu d'effacer la ligne
+- [x] Les listes et les recherches ignorent les lignes supprimées
 - [ ] Suppression définitive réservée à l'administrateur
 - [ ] Règle appliquée aux données liées (blocage, cascade ou autre) documentée
 
