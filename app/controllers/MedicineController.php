@@ -13,8 +13,15 @@ class MedicineController {
         $limit = 20;
         $total = $medecinesRepo->countMedicines($q);
         $pages = max(1, (int)ceil($total / $limit));
-        $medecines = $medecinesRepo->getMedicines($q, $page, $limit);
-        render_view('medicines/index', 'Gestion médicaments', ['medicines' => $medecines, 'q' => $q, 'pages' => $pages]);
+        $sort = $_GET['sort'] ?? 'name';
+        $dir = strtolower($_GET['dir'] ?? 'asc') === 'desc' ? 'DESC' : 'ASC';
+
+        $allowedSorts = ['name', 'category', 'form', 'prescription', 'stock', 'price'];
+        if (!in_array($sort, $allowedSorts, true)) {
+            $sort = 'name';
+        }
+        $medecines = $medecinesRepo->getMedicines($q, $page, $limit, $sort, $dir);
+        render_view('medicines/index', 'Gestion médicaments', ['medicines' => $medecines, 'q' => $q, 'pages' => $pages, 'sort' => $sort, 'dir' => $dir]);
     }
 
     public static function createForm() {

@@ -62,13 +62,45 @@ class MedicineRepository
         return (int) $stmt->fetchColumn();
     }
 
-    public function getMedicines(string $q, int $page, int $limit): array
-    {
-        $offset = ($page - 1) * $limit;
-        $sql = "SELECT m.*,c.name category,COALESCE((SELECT SUM(quantity_base) FROM stock_movements WHERE medicine_id=m.id),0) stock FROM medicines m LEFT JOIN categories c ON c.id=m.category_id WHERE m.name LIKE ? OR m.code LIKE ? ORDER BY m.name LIMIT ? OFFSET ?";
+    public function getMedicines(string $q, int $page, int $limit, string $sort, string $dir): array {
+        $columns = [
+            'name' => 'm.name COLLATE NOCASE',
+            'category' => 'c.name COLLATE NOCASE',
+            'form' => "m.dosage_form || ' ' || COALESCE(m.strength, '')",
+            'prescription' => 'm.prescription_required',
+            'stock' => 'stock',
+            'price' => 'min_price',
+        ];
+
+        $orderBy = $columns[$sort] ?? $columns['name'];
+        $direction = strtoupper($dir) === 'DESC' ? 'DESC' : 'ASC';
+        $offset = (max(1, $page) - 1) * $limit;
+
+        $sql = "
+            SELECT
+                m.*,
+                c.name AS category,
+                COALESCE((
+                    SELECT SUM(quantity_base)
+                    FROM stock_movements
+                    WHERE medicine_id = m.id
+                ), 0) AS stock,
+                (
+                    SELECT MIN(price_ar)
+                    FROM medicine_packagings
+                    WHERE medicine_id = m.id AND is_active = 1
+                ) AS min_price
+            FROM medicines m
+            LEFT JOIN categories c ON c.id = m.category_id
+            WHERE m.name LIKE ? OR m.code LIKE ?
+            ORDER BY $orderBy $direction
+            LIMIT ? OFFSET ?
+        ";
+
         $like = '%' . $q . '%';
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute([$like, $like, $limit, $offset]);
+
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
