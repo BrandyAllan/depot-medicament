@@ -128,6 +128,16 @@ class MedicineController {
     }
 
     public static function store() {
-        
+
+    }
+
+    public static function delete(string $id): void
+    {
+        require_roles(['gestionnaire', 'administrateur']);
+        $pdo = db();
+        $medicineRepo = new MedicineRepository($pdo);
+        $medicineRepo->delete((int)$id);
+
+        redirect_to('/gestion/medicaments');
     }
 }

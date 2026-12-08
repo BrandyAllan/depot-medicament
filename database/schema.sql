@@ -83,3 +83,5 @@ CREATE INDEX IF NOT EXISTS idx_stock_medicine ON stock_movements(medicine_id);
 CREATE INDEX IF NOT EXISTS idx_orders_created_at ON orders(created_at);
 CREATE INDEX IF NOT EXISTS idx_payments_order ON payments(orders_id);
 CREATE INDEX IF NOT EXISTS idx_orders_customer ON orders(customer_id);
+
+ALTER TABLE medicines ADD COLUMN deleted_at TEXT NULL;

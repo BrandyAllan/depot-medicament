@@ -66,7 +66,8 @@ class CatalogRepository
                 SELECT SUM(sm.quantity_base)
                 FROM stock_movements sm
                 WHERE sm.medicine_id = m.id
-            ), 0) > 0
+            ), 0) > 0 
+            AND m.deleted_at IS NULL
         ';
 
         $params = [];

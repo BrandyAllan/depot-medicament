@@ -17,6 +17,7 @@ Flight::route('GET /gestion/medicaments/nouveau', ['MedicineController', 'create
 Flight::route('POST /gestion/medicaments', ['MedicineController', 'store']);
 Flight::route('GET /gestion/medicaments/@id:[0-9]+/modifier', ['MedicineController', 'editForm']);
 Flight::route('POST /gestion/medicaments/@id:[0-9]+', ['MedicineController', 'update']);
+Flight::route('POST /gestion/medicaments/@id:[0-9]+/supprimer', ['MedicineController', 'delete']);
 
 Flight::route('GET /imports', ['ImportController', 'show']);
 Flight::route('POST /imports', ['ImportController', 'store']);

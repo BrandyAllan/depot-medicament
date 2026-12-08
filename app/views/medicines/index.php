@@ -121,8 +121,8 @@ $arrow = function (string $column) use ($sort, $dir): string {
                     <td><?= $medicine['is_active'] ? '<span class="pill">Actif</span>' : '<span class="pill danger">Retiré</span>' ?></td>
                     <td class="actions">
                         <a class="btn secondary small-btn" href="/gestion/medicaments/<?= (int)$medicine['id'] ?>/modifier">Modifier</a>
-                        <form method="post" action="/gestion/medicaments/<?= (int)$medicine['id'] ?>/basculer" data-confirm="Changer l’état de ce médicament ?"><?= csrf_field() ?>
-                            <button class="btn danger small-btn"><?= $medicine['is_active'] ? 'Retirer' : 'Réactiver' ?></button>
+                        <form method="post" action="/gestion/medicaments/<?= (int)$medicine['id'] ?>/supprimer" data-confirm="Supprimer ce médicament ?"><?= csrf_field() ?>
+                            <button class="btn danger small-btn">Supprimer</button>
                         </form>
                     </td>
                 </tr><?php endforeach; ?>

@@ -60,7 +60,7 @@ class MedicineRepository
         ?int $minPrice,
         ?int $maxPrice
     ): array {
-        $conditions = [];
+        $conditions = ['m.deleted_at IS NULL'];
         $params = [];
 
         if ($q !== '') {
@@ -470,5 +470,22 @@ class MedicineRepository
             'UPDATE import_batches SET rows_ok = ?, rows_error = ? WHERE id = ?'
         );
         $stmt->execute([$rowsOk, $rowsError, $batchId]);
+    }
+
+    public function delete(int $id) {
+        $stmt = $this->pdo->prepare(
+            'UPDATE medicines
+            SET deleted_at = CURRENT_TIMESTAMP,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = ? AND deleted_at IS NULL'
+        );
+        $stmt->execute([(int) $id]);
+
+        flash(
+            $stmt->rowCount() ? 'success' : 'info',
+            $stmt->rowCount()
+                ? 'Médicament supprimé du catalogue.'
+                : 'Médicament introuvable ou déjà supprimé.'
+        );
     }
 }
