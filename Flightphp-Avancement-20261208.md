@@ -80,8 +80,7 @@ Stock dans une autre table du coup il faut le modifier séparement lors des upda
 
 **Explication en 3 lignes : comment le total d'une commande est calculé et pourquoi le prix unitaire est copié :**
 * =>
-* => le prix unitaire est copié pour mieux faciliter 
-
+* => le prix unitaire est copié pour mieux faciliter
 
 **Explication en 3 lignes : comment le total d'une commande est calculé et pourquoi le prix unitaire est copié :**
 
@@ -95,17 +94,17 @@ Stock dans une autre table du coup il faut le modifier séparement lors des upda
 
 ## Étape 3 : Tri, recherche et filtres
 
-| Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
-|---|---|---|---|
-| Tri par colonne sur l'ensemble des données (côté serveur) | [ ] | … | … |
-| Recherche textuelle avec délai de déclenchement | [ ] | … | … |
-| Filtres (statut, date, catégorie) | [ ] | … | … |
-| Paramètres de tri, de recherche et de filtre conservés dans l'adresse | [ ] | … | … |
-| Message clair quand aucun résultat ne correspond | [ ] | … | … |
+| Fonction                                                              | Fait | Date       | Réalisé par (ETU 1, ETU 2 ou les deux) |
+| --------------------------------------------------------------------- | ---- | ---------- | -------------------------------------- |
+| Tri par colonne sur l'ensemble des données (côté serveur)             | [x]  | 08/12/2026 | 4201                                   |
+| Recherche textuelle avec délai de déclenchement                       | [x]  | 08/12/2026 | 4201                                   |
+| Filtres (statut, date, catégorie)                                     | [x]  | 08/12/2026 | 4201                                   |
+| Paramètres de tri, de recherche et de filtre conservés dans l'adresse | [x]  | 08/12/2026 | 4201                                   |
+| Message clair quand aucun résultat ne correspond                      | [x]  | 08/12/2026 | 4201                                   |
 
 **Explication en 3 lignes : chemin d'un filtre depuis la page jusqu'à la requête SQL :**
 
-…
+La form envoie les parametres du filtre en methode get, le controller concerné recupere les parametres et les donne à la fonction dédiée de la repository, cette fonction prepare la requete avec toutes les parametres
 
 **Test avec un grand nombre de lignes (nombre utilisé, temps constaté) :** …
 
