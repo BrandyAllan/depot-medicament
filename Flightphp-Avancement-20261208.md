@@ -67,16 +67,21 @@ Stock dans une autre table du coup il faut le modifier séparement lors des upda
 
 ## Étape 2 : Commandes et lignes de commande
 
-| Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
-|---|---|---|---|
-| Tables `Order` et `OrderLine` ajoutées au schéma | [ ] | … | … |
-| Création d'une commande avec plusieurs lignes | [ ] | … | … |
-| Prix unitaire copié dans la ligne (`unit_price`) | [ ] | … | … |
-| Total de la commande recalculé à chaque modification des lignes | [ ] | … | … |
-| Statuts (draft, validated, delivered, cancelled) et changements de statut | [ ] | … | … |
-| Liste et détail d'une commande avec le client et les lignes | [ ] | … | … |
-| Un utilisateur ne modifie que ses propres commandes | [ ] | … | … |
-| Annulation d'une commande par le gestionnaire | [ ] | … | … |
+| Fonction                                                                     | Fait | Date       | Réalisé par (ETU 1, ETU 2 ou les deux) |
+|------------------------------------------------------------------------------|------|------------|----------------------------------------|
+| Tables `Order` et `OrderLine` ajoutées au schéma                             | [x]  | 08/12/2026 | 4132                                   |
+| Création d'une commande avec plusieurs lignes                                | [x]  | 08/12/2026 | 4132                                   |
+| Prix unitaire copié dans la ligne (`unit_price`)                             | [x]  | 08/12/2026 | 4132                                   |
+| Total de la commande recalculé à chaque modification des lignes               | [x]  | 08/12/2026 | 4132                                   |
+| Statuts (draft, validated, delivered, cancelled) et changements de statut    | [ ]  | …          | … |                                    
+| Liste et détail d'une commande avec le client et les lignes                  | [x]  | 08/12/2026 | 4132                                   |
+| Un utilisateur ne modifie que ses propres commandes                           | [ ]  | …          | … |                                   
+| Annulation d'une commande par le gestionnaire                                | [ ]  | …          | … |                                    
+
+**Explication en 3 lignes : comment le total d'une commande est calculé et pourquoi le prix unitaire est copié :**
+* =>
+* => le prix unitaire est copié pour mieux faciliter 
+
 
 **Explication en 3 lignes : comment le total d'une commande est calculé et pourquoi le prix unitaire est copié :**
 
