@@ -50,7 +50,7 @@ class SalesRepository
     {
         [$whereSql, $params] = $this->buildSalesFilters($from, $to, $onlyDue);
 
-        $stmt = $this->pdo->prepare('SELECT COUNT(*) FROM sales s' . $whereSql);
+        $stmt = $this->pdo->prepare('SELECT COUNT(*) FROM orders s' . $whereSql);
         $stmt->execute($params);
 
         return (int) $stmt->fetchColumn();
@@ -66,7 +66,8 @@ class SalesRepository
         string $orderBySql,
         int $limit,
         int $offset
-    ): array {
+    ): array 
+    {
         [$whereSql, $params] = $this->buildSalesFilters($from, $to, $onlyDue);
 
         $sql = 'SELECT
@@ -74,8 +75,8 @@ class SalesRepository
                     u.full_name AS cashier,
                     c.full_name AS customer_name,
                     c.contact,
-                    COALESCE((SELECT SUM(p.amount_ar) FROM payments p WHERE p.sale_id = s.id), 0) AS paid
-                FROM sales s
+                    COALESCE((SELECT SUM(p.amount_ar) FROM payments p WHERE p.orders_id = s.id), 0) AS paid
+                FROM orders s
                 JOIN users u ON u.id = s.created_by
                 LEFT JOIN customers c ON c.id = s.customer_id'
             . $whereSql
@@ -126,7 +127,8 @@ class SalesRepository
         string $paymentMethod,
         string $customerName = '',
         string $customerContact = ''
-    ): int {
+    ): int 
+    {
         $this->pdo->beginTransaction();
 
         try {
@@ -148,20 +150,20 @@ class SalesRepository
                 }
             }
 
-            $stmt = $this->pdo->prepare('INSERT INTO sales(created_by, customer_id, total_ar) VALUES(?, ?, ?)');
+            $stmt = $this->pdo->prepare('INSERT INTO orders(created_by, customer_id, total_ar) VALUES(?, ?, ?)');
             $stmt->execute([$userId, $customerId, $totalAr]);
             $saleId = (int) $this->pdo->lastInsertId();
 
             $insertLineStmt = $this->pdo->prepare(
-                'INSERT INTO sale_lines(
-                    sale_id, medicine_id, packaging_id,
+                'INSERT INTO order_lines(
+                    orders_id, medicine_id, packaging_id,
                     medicine_name_snapshot, packaging_label_snapshot, units_per_pack_snapshot,
-                    quantity_packs, unit_price_ar, line_total_ar
+                    quantity_packs, unit_price, line_total
                 ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)'
             );
 
             $insertMovementStmt = $this->pdo->prepare(
-                "INSERT INTO stock_movements(medicine_id, kind, quantity_base, sale_line_id, created_by)
+                "INSERT INTO stock_movements(medicine_id, kind, quantity_base, orderline_id, created_by)
                  VALUES(?, 'sale', ?, ?, ?)"
             );
 
@@ -212,8 +214,8 @@ class SalesRepository
                 u.full_name AS cashier,
                 c.full_name AS customer,
                 c.contact,
-                COALESCE((SELECT SUM(amount_ar) FROM payments WHERE sale_id = s.id), 0) AS paid
-             FROM sales s
+                COALESCE((SELECT SUM(amount_ar) FROM payments WHERE orders_id = s.id), 0) AS paid
+             FROM orders s
              JOIN users u ON u.id = s.created_by
              LEFT JOIN customers c ON c.id = s.customer_id
              WHERE s.id = ?'
@@ -229,7 +231,7 @@ class SalesRepository
      */
     public function findLinesBySaleId(int $saleId): array
     {
-        $stmt = $this->pdo->prepare('SELECT * FROM sale_lines WHERE sale_id = ?');
+        $stmt = $this->pdo->prepare('SELECT * FROM order_lines WHERE orders_id = ?');
         $stmt->execute([$saleId]);
 
         return $stmt->fetchAll();
@@ -244,7 +246,7 @@ class SalesRepository
             'SELECT p.*, u.full_name
              FROM payments p
              JOIN users u ON u.id = p.received_by
-             WHERE p.sale_id = ?
+             WHERE p.orders_id = ?
              ORDER BY p.received_at'
         );
         $stmt->execute([$saleId]);
@@ -262,8 +264,8 @@ class SalesRepository
         try {
             $stmt = $this->pdo->prepare(
                 'SELECT s.total_ar, COALESCE(SUM(p.amount_ar), 0) AS paid
-                 FROM sales s
-                 LEFT JOIN payments p ON p.sale_id = s.id
+                 FROM orders s
+                 LEFT JOIN payments p ON p.orders_id = s.id
                  WHERE s.id = ?
                  GROUP BY s.id'
             );
@@ -310,7 +312,7 @@ class SalesRepository
     private function insertPayment(int $saleId, int $userId, int $amountAr, string $method): void
     {
         $stmt = $this->pdo->prepare(
-            'INSERT INTO payments(sale_id, received_by, amount_ar, method) VALUES(?, ?, ?, ?)'
+            'INSERT INTO payments(orders_id, received_by, amount_ar, method) VALUES(?, ?, ?, ?)'
         );
         $stmt->execute([$saleId, $userId, $amountAr, $method]);
     }
@@ -334,7 +336,7 @@ class SalesRepository
         }
 
         if ($onlyDue) {
-            $where[] = 's.total_ar > COALESCE((SELECT SUM(p.amount_ar) FROM payments p WHERE p.sale_id = s.id), 0)';
+            $where[] = 's.total_ar > COALESCE((SELECT SUM(p.amount_ar) FROM payments p WHERE p.orders_id = s.id), 0)';
         }
 
         $whereSql = $where ? ' WHERE ' . implode(' AND ', $where) : '';
