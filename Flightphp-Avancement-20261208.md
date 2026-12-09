@@ -140,22 +140,28 @@ La form envoie les parametres du filtre en methode get, le controller concerné 
 
 ## Étape 6 : Tableau de bord
 
-| Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
-|---|---|---|---|
-| Commandes du jour | [ ] | … | … |
-| Chiffre d'affaires | [ ] | … | … |
-| Commandes en attente | [ ] | … | … |
-| Choix de la période | [ ] | … | … |
-| Graphique d'évolution adapté à la donnée | [ ] | … | … |
-| Totaux identiques à ceux des listes | [ ] | … | … |
+| Fonction                                       | Fait | Date       | Réalisé par (ETU 1, ETU 2 ou les deux) |
+|------------------------------------------------|----- |------------|----------------------------------------|
+| Commandes du jour                              | [x]  | 09/12/2026 | 4132                                   |
+| Chiffre d'affaires                             | [x]  | 09/12/2026 | 4132                                   |
+| Commandes en attente                           | [x]  | 09/12/2026 | 4132                                   |
+| Choix de la période                            | [x]  | 09/12/2026 | 4132                                   |
+| Graphique d'évolution adapté à la donnée       | [x]  | 09/12/2026 | 4132                                   |
+| Totaux identiques à ceux des listes            | [x]  | 09/12/2026 | 4132                                   |
 
-**Type de graphique choisi et justification :** …
+**Type de graphique choisi et justification :** Graphique en barres (`bar-chart`) sur les 12 dernières périodes (semaine, mois ou année) : il compare visuellement le chiffre d'affaires (hauteur des barres en ariary) et affiche le volume de ventes au-dessus de chaque barre de manière lisible sur des intervalles discrets.
 
 **Requête SQL principale du tableau de bord (à coller) :**
 
 ```sql
-…
-```
+SELECT
+    strftime('%Y-%m', o.created_at) AS bucket,
+    COUNT(*) AS count,
+    COALESCE(SUM(o.total_ar), 0) AS revenue
+FROM orders o
+GROUP BY bucket
+ORDER BY bucket DESC
+LIMIT 12;
 
 ---
 

@@ -10,7 +10,7 @@
 
 <body>
     <header class="topbar"><a class="brand" href="/">＋ <span>Dépôt Santé</span></a>
-        <nav><a href="/medicaments">Médicaments</a><?php if (current_user()): ?><a href="/ventes">Ventes</a><?php if (in_array(current_user()['role'], ['gestionnaire', 'administrateur'], true)): ?><a href="/gestion/medicaments">Gestion</a><?php endif; ?><?php if (current_user()['role'] === 'administrateur'): ?><a href="/admin">Tableau de bord</a><a href="/admin/comptes">Comptes</a><?php endif; ?><a href="/profil">Mon profil</a>
+        <nav><a href="/medicaments">Médicaments</a><?php if (current_user()): ?><a href="/ventes">Ventes</a><?php if (in_array(current_user()['role'], ['gestionnaire', 'administrateur'], true)): ?><a href="/gestion/medicaments">Gestion</a><?php endif; ?><?php if (current_user()['role'] === 'administrateur'): ?><a href="/admin/dashboard">Tableau de bord</a><a href="/admin/comptes">Comptes</a><?php endif; ?><a href="/profil">Mon profil</a>
                 <form class="inline" method="post" action="/deconnexion"><?= csrf_field() ?><button class="nav-button">Déconnexion</button></form><?php else: ?><a class="nav-login" href="/connexion">Connexion employés</a><?php endif; ?>
         </nav>
     </header>
