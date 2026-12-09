@@ -16,6 +16,7 @@ PHP 8.1 ou plus récent, Composer et les extensions `pdo_sqlite` et `sqlite3` so
 
 ```bash
 composer install
+composer dump-autoload
 php database/init.php
 php database/create_admin.php "Admin" admin@depot.local "test!"
 php -S 127.0.0.1:8000 -t public public/router.php
