@@ -47,15 +47,15 @@
 
 ## Étape 1 : Mot de passe oublié
 
-| Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
-|---|---|---|---|
-| Page de demande de réinitialisation | [ ] | … | … |
-| Jeton aléatoire stocké avec une date d'expiration | [ ] | … | … |
-| Lien de réinitialisation envoyé (envoi réel ou simulé) | [ ] | … | … |
-| Page de saisie du nouveau mot de passe | [ ] | … | … |
-| Jeton à usage unique, invalidé après emploi | [ ] | … | … |
-| Message identique que le compte existe ou non | [ ] | … | … |
-| Limite du nombre de demandes par adresse ou par période | [ ] | … | … |
+| Fonction                                                | Fait | Date       | Réalisé par (ETU 1, ETU 2 ou les deux) |
+| ------------------------------------------------------- | ---- | ---------- | -------------------------------------- |
+| Page de demande de réinitialisation                     | [x]  | 09/12/2026 | 4201                                   |
+| Jeton aléatoire stocké avec une date d'expiration       | [x]  | 09/12/2026 | 4201                                   |
+| Lien de réinitialisation envoyé (envoi réel ou simulé)  | [x]  | 09/12/2026 | 4201                                   |
+| Page de saisie du nouveau mot de passe                  | [x]  | 09/12/2026 | 4201                                   |
+| Jeton à usage unique, invalidé après emploi             | [x]  | 09/12/2026 | 4201                                   |
+| Message identique que le compte existe ou non           | [x]  | 09/12/2026 | 4201                                   |
+| Limite du nombre de demandes par adresse ou par période | [x]  | 09/12/2026 | 4201                                   |
 
 **Choix à justifier :**
 

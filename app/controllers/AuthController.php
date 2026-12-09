@@ -95,8 +95,8 @@ class AuthController
         // Maximum : 3 demandes par e-mail et 10 par IP sur 15 minutes.
         if ($counts['email'] >= 3 || $counts['ip'] >= 10) {
             flash(
-                'success',
-                'Si un compte actif correspond à cette adresse, un lien de réinitialisation sera envoyé.'
+                'error',
+                'Vous avez atteint la limite de demandes.'
             );
             redirect_to('/connexion');
             return;
