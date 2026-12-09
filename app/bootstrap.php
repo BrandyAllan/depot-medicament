@@ -82,6 +82,7 @@ function render_view(string $view, string $title, array $data = []): void
     $content = ob_get_clean();
     $flash = $_SESSION['_flash'] ?? null;
     unset($_SESSION['_flash']);
+    clear_form_validation_session();
     require __DIR__ . '/views/layout.php';
 }
 function redirect_to(string $path): void
@@ -95,4 +96,29 @@ function stock_for(PDO $pdo, int $medicineId): int
     $st->execute([$medicineId]);
     return (int)$st->fetchColumn();
 }
+
+function set_form_validation(array $errors, array $oldInput): void
+{
+    $_SESSION['_form_errors'] = $errors;
+    $_SESSION['_old_input'] = $oldInput;
+}
+
+function field_error(string $field): ?string
+{
+    return $_SESSION['_form_errors'][$field] ?? null;
+}
+
+function old_value(string $field, mixed $default = ''): mixed
+{
+    if (!isset($_SESSION['_old_input'])) {
+        return $default;
+    }
+    return $_SESSION['_old_input'][$field] ?? $default;
+}
+
+function clear_form_validation_session(): void
+{
+    unset($_SESSION['_form_errors'], $_SESSION['_old_input']);
+}
+
 require_once __DIR__ . '/routes.php';

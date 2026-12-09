@@ -1,7 +1,31 @@
+<?php
+$errEmail = field_error('email');
+$errPassword = field_error('password');
+$oldEmail = (string) old_value('email', '');
+?>
 <section class="card" style="max-width:480px;margin:40px auto">
     <h1>Connexion employé</h1>
     <p class="muted">Les comptes sont créés par l’administrateur.</p>
-    <form method="post" action="/connexion"><?= csrf_field() ?><div class="field"><label>Adresse e-mail</label><input type="email" name="email" autocomplete="username" required></div>
-        <div class="field" style="margin-top:12px"><label>Mot de passe</label><input type="password" name="password" autocomplete="current-password" required></div><button class="btn" style="margin-top:18px">Se connecter</button>
+
+    <form method="post" action="/connexion">
+        <?= csrf_field() ?>
+
+        <div class="field">
+            <label for="login-email">Adresse e-mail</label>
+            <input id="login-email" type="email" name="email" autocomplete="username" value="<?= e($oldEmail) ?>" required>
+            <?php if ($errEmail): ?>
+                <small class="field-error" style="color:#c0392b;display:block;margin-top:4px;"><?= e($errEmail) ?></small>
+            <?php endif; ?>
+        </div>
+
+        <div class="field" style="margin-top:12px">
+            <label for="login-password">Mot de passe</label>
+            <input id="login-password" type="password" name="password" autocomplete="current-password" required>
+            <?php if ($errPassword): ?>
+                <small class="field-error" style="color:#c0392b;display:block;margin-top:4px;"><?= e($errPassword) ?></small>
+            <?php endif; ?>
+        </div>
+
+        <button class="btn" type="submit" style="margin-top:18px">Se connecter</button>
     </form>
 </section>

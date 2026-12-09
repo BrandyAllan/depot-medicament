@@ -115,6 +115,22 @@ class SalesRepository
     }
 
     /**
+     * Récupère tous les conditionnements actifs d'un médicament.
+     */
+    public function findPackagingsByMedicineId(int $medicineId): array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT id, label, units_per_pack, price_ar
+             FROM medicine_packagings
+             WHERE medicine_id = ? AND is_active = 1
+             ORDER BY units_per_pack'
+        );
+        $stmt->execute([$medicineId]);
+
+        return $stmt->fetchAll();
+    }
+    
+    /**
      * Enregistre une vente complète (client éventuel, vérification du stock, vente, lignes, mouvements et paiement).
      *
      * @param array<int, array<string, mixed>> $lines

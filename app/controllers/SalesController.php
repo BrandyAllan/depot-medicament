@@ -83,7 +83,9 @@ class SalesController
         $packagingIds = $_POST['packaging_id'] ?? [];
         $quantities = $_POST['quantity'] ?? [];
 
+        $errors = [];
         $lines = [];
+        $oldLines = [];
         $total = 0;
 
         foreach ($medicineIds as $index => $rawId) {
@@ -97,36 +99,68 @@ class SalesController
 
             $line = $repo->findActiveMedicinePackaging($medicineId, $packagingId);
             if (!$line) {
-                flash('error', 'Un médicament ou un conditionnement n’est plus disponible.');
-                redirect_to('/ventes/nouvelle');
+                $errors['lines'] = 'Un médicament ou un conditionnement sélectionné n’est plus disponible.';
+                break;
             }
 
             $line['qty'] = $quantity;
             $line['line_total'] = $quantity * (int) $line['price_ar'];
             $total += $line['line_total'];
             $lines[] = $line;
+
+            $oldLines[] = [
+                'id'           => (int) $line['id'],
+                'name'         => (string) $line['name'],
+                'stock'        => stock_for(db(), (int) $line['id']),
+                'base_unit'    => (string) $line['base_unit'],
+                'packaging_id' => (int) $line['packaging_id'],
+                'quantity'     => $quantity,
+                'packagings'   => $repo->findPackagingsByMedicineId((int) $line['id']),
+            ];
         }
 
-        if (!$lines) {
-            flash('error', 'Ajoutez au moins un médicament à la vente.');
-            redirect_to('/ventes/nouvelle');
+        $old = [
+            'paid_now'         => (string) ($_POST['paid_now'] ?? '0'),
+            'payment_method'   => trim((string) ($_POST['payment_method'] ?? 'Espèces')),
+            'customer_name'    => trim((string) ($_POST['customer_name'] ?? '')),
+            'customer_contact' => trim((string) ($_POST['customer_contact'] ?? '')),
+            'lines'            => $oldLines,
+        ];
+
+        if (!isset($errors['lines']) && !$lines) {
+            $errors['lines'] = 'Ajoutez au moins un médicament avec une quantité supérieure à 0.';
         }
 
-        $paid = max(0, (int) ($_POST['paid_now'] ?? 0));
-        if ($paid > $total) {
-            flash('error', 'Le montant reçu dépasse le total de la vente.');
-            redirect_to('/ventes/nouvelle');
+        $paidRaw = filter_var($_POST['paid_now'] ?? null, FILTER_VALIDATE_INT);
+        if ($paidRaw === false || $paidRaw < 0) {
+            $errors['paid_now'] = 'Le montant payé doit être un entier supérieur ou égal à 0.';
+            $paid = 0;
+        } else {
+            $paid = $paidRaw;
         }
 
-        $customerName = '';
-        $customerContact = '';
-        if ($paid < $total) {
-            $customerName = trim((string) ($_POST['customer_name'] ?? ''));
-            $customerContact = trim((string) ($_POST['customer_contact'] ?? ''));
-            if ($customerName === '' || $customerContact === '') {
-                flash('error', 'Le nom et le contact sont obligatoires pour une vente payée par tranche.');
-                redirect_to('/ventes/nouvelle');
+        if (!isset($errors['paid_now']) && $paid > $total) {
+            $errors['paid_now'] = 'Le montant reçu dépasse le total de la vente (' . money($total) . ').';
+        }
+
+        $allowedMethods = ['Espèces', 'Mobile Money', 'Virement', 'Autre'];
+        if (!in_array($old['payment_method'], $allowedMethods, true)) {
+            $errors['payment_method'] = 'Moyen de paiement invalide.';
+        }
+
+        if (!isset($errors['paid_now']) && $paid < $total) {
+            if ($old['customer_name'] === '') {
+                $errors['customer_name'] = 'Le nom du client est obligatoire pour une vente payée par tranche.';
             }
+            if ($old['customer_contact'] === '') {
+                $errors['customer_contact'] = 'Le contact du client est obligatoire pour une vente payée par tranche.';
+            }
+        }
+
+        if ($errors) {
+            set_form_validation($errors, $old);
+            flash('error', 'Veuillez corriger les champs signalés.');
+            redirect_to('/ventes/nouvelle');
         }
 
         try {
@@ -135,18 +169,20 @@ class SalesController
                 lines: $lines,
                 totalAr: $total,
                 paidAr: $paid,
-                paymentMethod: trim((string) ($_POST['payment_method'] ?? 'Espèces')),
-                customerName: $customerName,
-                customerContact: $customerContact
+                paymentMethod: $old['payment_method'],
+                customerName: $paid < $total ? $old['customer_name'] : '',
+                customerContact: $paid < $total ? $old['customer_contact'] : ''
             );
 
             flash('success', 'Vente n°' . $saleId . ' enregistrée. Stock mis à jour.');
             redirect_to('/ventes/' . $saleId);
         } catch (Throwable $error) {
+            set_form_validation(['lines' => $error instanceof RuntimeException ? $error->getMessage() : 'La vente n’a pas pu être enregistrée.'], $old);
             flash('error', $error instanceof RuntimeException ? $error->getMessage() : 'La vente n’a pas pu être enregistrée.');
             redirect_to('/ventes/nouvelle');
         }
     }
+
 
     public static function show(string $id): void
     {

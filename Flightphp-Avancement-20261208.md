@@ -111,16 +111,17 @@ La form envoie les parametres du filtre en methode get, le controller concerné 
 
 ## Étape 4 : Formulaires complets
 
-- [ ] Message d'erreur affiché près du champ concerné
-- [ ] Saisie conservée après une erreur
-- [ ] Protection contre le double envoi (bouton désactivé ou jeton)
-- [ ] Validation côté serveur au moins aussi stricte que côté client
-- [ ] Règles de validation de chaque formulaire listées dans le tableau ci-dessous
+- [x] Message d'erreur affiché près du champ concerné
+- [x] Saisie conservée après une erreur
+- [x] Protection contre le double envoi (bouton désactivé ou jeton)
+- [x] Validation côté serveur au moins aussi stricte que côté client
+- [x] Règles de validation de chaque formulaire listées dans le tableau ci-dessous
 
 | Formulaire | Règles de validation | Message d'erreur affiché |
 |---|---|---|
-| … | … | … |
-
+| Nouvelle vente (`POST /ventes`) | Au moins 1 ligne valide (`medicine_id`, `packaging_id`, `quantity >= 1`) ; médicament et conditionnement actifs ; stock disponible en base ; `paid_now` entier `>= 0` et `<= total_ar` ; `payment_method` dans la liste autorisée ; `customer_name` et `customer_contact` obligatoires si `paid_now < total_ar` ; jeton CSRF valide | Message affiché sous le champ / bloc concerné (`lines`, `paid_now`, `payment_method`, `customer_name`, `customer_contact`) + message flash global |
+| Connexion (`POST /connexion`) | `email` non vide et format e-mail valide ; `password` non vide ; utilisateur existant, actif (`is_active = 1`) et mot de passe vérifié (`password_verify`) ; jeton CSRF valide | Message affiché sous les champs `email` et `password` (sans conserver le mot de passe) + message flash d'erreur |
+| Paiement sur vente (`POST /ventes/{id}/paiement`) | Vente existante ; `amount_ar` entier `>= 1` et `<= solde restant` ; `method` dans la liste autorisée ; jeton CSRF valide | Message d'erreur affiché près du champ / en flash selon la vue (`show.php`) |
 ---
 
 ## Étape 5 : Suppression logique et suppression définitive

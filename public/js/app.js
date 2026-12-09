@@ -1,4 +1,25 @@
 document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('form').forEach(form => {
+    form.addEventListener('submit', event => {
+      if (event.defaultPrevented) return;
+      if (form.method?.toLowerCase() === 'get' || form.hasAttribute('data-no-disable')) return;
+
+      if (form.dataset.submitting === '1') {
+        event.preventDefault();
+        return;
+      }
+
+      form.dataset.submitting = '1';
+      const submitBtn = form.querySelector('button[type="submit"], button:not([type]), input[type="submit"]');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        if ('textContent' in submitBtn && submitBtn.tagName === 'BUTTON') {
+          submitBtn.textContent = 'Envoi en cours...';
+        }
+      }
+    });
+  });
+  
   document.querySelectorAll('form[data-confirm]').forEach(form => form.addEventListener('submit', event => {
     if (!window.confirm(form.dataset.confirm || 'Confirmer cette action ?')) event.preventDefault();
   }));
@@ -149,5 +170,25 @@ document.addEventListener('DOMContentLoaded', () => {
       } catch (_) { results.textContent = 'Recherche indisponible. Réessayez.'; }
     }, 250);
   });
-  lines?.addEventListener('change', updateTotal); lines?.addEventListener('input', updateTotal); paidInput?.addEventListener('input', updateTotal);
+  lines?.addEventListener('change', updateTotal); lines?.addEventListener('input', updateTotal); 
+  const initialLinesRaw = lines?.dataset.oldLines;
+  if (lines && initialLinesRaw) {
+    try {
+      const initialLines = JSON.parse(initialLinesRaw);
+      if (Array.isArray(initialLines)) {
+        initialLines.forEach(item => {
+          addMedicine(item);
+          const row = lines.querySelector(`[data-med-id="${item.id}"]`);
+          if (!row) return;
+          const select = row.querySelector('select[name="packaging_id[]"]');
+          const qtyInput = row.querySelector('input[name="quantity[]"]');
+          if (select && item.packaging_id) select.value = String(item.packaging_id);
+          if (qtyInput && item.quantity) qtyInput.value = String(item.quantity);
+        });
+        updateTotal();
+      }
+    } catch (_) {}
+  }
+
+  paidInput?.addEventListener('input', updateTotal);
 });
