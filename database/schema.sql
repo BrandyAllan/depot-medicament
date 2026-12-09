@@ -85,3 +85,28 @@ CREATE INDEX IF NOT EXISTS idx_payments_order ON payments(orders_id);
 CREATE INDEX IF NOT EXISTS idx_orders_customer ON orders(customer_id);
 
 ALTER TABLE medicines ADD COLUMN deleted_at TEXT NULL;
+
+CREATE TABLE IF NOT EXISTS password_resets (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_hash TEXT NOT NULL UNIQUE,
+    expires_at TEXT NOT NULL,
+    used_at TEXT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_password_resets_token
+    ON password_resets(token_hash, expires_at, used_at);
+
+CREATE TABLE IF NOT EXISTS password_reset_requests (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email_hash TEXT NOT NULL,
+    ip_hash TEXT NOT NULL,
+    requested_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_password_reset_requests_email_date
+    ON password_reset_requests(email_hash, requested_at);
+
+CREATE INDEX IF NOT EXISTS idx_password_reset_requests_ip_date
+    ON password_reset_requests(ip_hash, requested_at);
