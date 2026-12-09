@@ -47,4 +47,24 @@ Flight::route(
 Flight::route('GET /profil', ['UserController', 'show']);
 Flight::route('POST /profil', ['UserController', 'update']);
 
+Flight::route(
+    'GET /mot-de-passe/oublie',
+    ['AuthController', 'showForgotPassword']
+);
+
+Flight::route(
+    'POST /mot-de-passe/oublie',
+    ['AuthController', 'requestPasswordReset']
+);
+
+Flight::route(
+    'GET /mot-de-passe/reinitialiser',
+    ['AuthController', 'showResetPassword']
+);
+
+Flight::route(
+    'POST /mot-de-passe/reinitialiser',
+    ['AuthController', 'resetPassword']
+);
+
 Flight::map('notFound', function () { http_response_code(404); render_view('errors/not-found', 'Page introuvable'); });

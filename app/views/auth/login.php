@@ -10,21 +10,24 @@ $oldEmail = (string) old_value('email', '');
     <form method="post" action="/connexion">
         <?= csrf_field() ?>
 
+        <?php if ($errEmail): ?>
+            <small class="field-error" style="color:#c0392b;display:block;margin-top:4px;"><?= e($errEmail) ?></small>
+        <?php endif; ?>
         <div class="field">
             <label for="login-email">Adresse e-mail</label>
             <input id="login-email" type="email" name="email" autocomplete="username" value="<?= e($oldEmail) ?>" required>
-            <?php if ($errEmail): ?>
-                <small class="field-error" style="color:#c0392b;display:block;margin-top:4px;"><?= e($errEmail) ?></small>
-            <?php endif; ?>
         </div>
 
+        <?php if ($errPassword): ?>
+            <small class="field-error" style="color:#c0392b;display:block;margin-top:4px;"><?= e($errPassword) ?></small>
+        <?php endif; ?>
         <div class="field" style="margin-top:12px">
             <label for="login-password">Mot de passe</label>
             <input id="login-password" type="password" name="password" autocomplete="current-password" required>
-            <?php if ($errPassword): ?>
-                <small class="field-error" style="color:#c0392b;display:block;margin-top:4px;"><?= e($errPassword) ?></small>
-            <?php endif; ?>
         </div>
+        <p class="footnote" style="margin-top:10px">
+            <a href="/mot-de-passe/oublie">Mot de passe oublié ?</a>
+        </p>
 
         <button class="btn" type="submit" style="margin-top:18px">Se connecter</button>
     </form>

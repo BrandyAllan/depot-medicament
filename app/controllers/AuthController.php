@@ -1,4 +1,6 @@
 <?php
+
+use app\repositories\UserRepository;
 class AuthController
 {
     public static function showLogin(): void
@@ -54,5 +56,167 @@ class AuthController
         $_SESSION = [];
         session_destroy();
         Flight::redirect('/');
+    }
+
+    public static function showForgotPassword(): void
+    {
+        render_view('auth/forgot-password', 'Mot de passe oublié');
+    }
+
+    public static function requestPasswordReset(): void
+    {
+        verify_csrf();
+
+        $email = strtolower(trim($_POST['email'] ?? ''));
+
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            flash('error', 'Saisissez une adresse e-mail valide.');
+            redirect_to('/mot-de-passe/oublie');
+            return;
+        }
+
+        $repository = new UserRepository(db());
+        $repository->cleanupOldPasswordResetRequests();
+
+        // Les adresses sont hachées dans la table de limitation.
+        $emailHash = hash('sha256', $email);
+        $ipHash = hash(
+            'sha256',
+            (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown')
+        );
+
+        $counts = $repository->countRecentPasswordResetRequests(
+            $emailHash,
+            $ipHash
+        );
+
+        $repository->recordPasswordResetRequest($emailHash, $ipHash);
+
+        // Maximum : 3 demandes par e-mail et 10 par IP sur 15 minutes.
+        if ($counts['email'] >= 3 || $counts['ip'] >= 10) {
+            flash(
+                'success',
+                'Si un compte actif correspond à cette adresse, un lien de réinitialisation sera envoyé.'
+            );
+            redirect_to('/connexion');
+            return;
+        }
+
+        $account = $repository->findActiveByEmail($email);
+
+        if ($account) {
+            // Le jeton brut ne sera jamais stocké dans la base.
+            $token = bin2hex(random_bytes(32));
+
+            $repository->createPasswordReset(
+                (int) $account['id'],
+                hash('sha256', $token),
+                gmdate('Y-m-d H:i:s', time() + 3600)
+            );
+
+            $resetUrl = APP_BASE_URL
+                . '/mot-de-passe/reinitialiser?token='
+                . rawurlencode($token);
+
+            self::sendPasswordResetLink(
+                $account['email'],
+                $account['full_name'],
+                $resetUrl
+            );
+        }
+
+        flash(
+            'success',
+            'Si un compte actif correspond à cette adresse, un lien de réinitialisation sera envoyé.'
+        );
+        redirect_to('/connexion');
+    }
+
+    public static function showResetPassword(): void
+    {
+        $token = trim($_GET['token'] ?? '');
+
+        $validToken = $token !== ''
+            && (new UserRepository(db()))
+                ->hasValidPasswordReset(hash('sha256', $token));
+
+        render_view('auth/reset-password', 'Nouveau mot de passe', [
+            'token' => $token,
+            'validToken' => $validToken,
+        ]);
+    }
+
+    public static function resetPassword(): void
+    {
+        verify_csrf();
+
+        $token = trim($_POST['token'] ?? '');
+        $password = $_POST['password'] ?? '';
+        $confirmation = $_POST['confirm_password'] ?? '';
+
+        if (strlen($password) < 10 || $password !== $confirmation) {
+            flash(
+                'error',
+                'Les mots de passe doivent correspondre et contenir au moins 10 caractères.'
+            );
+
+            redirect_to(
+                '/mot-de-passe/reinitialiser?token=' . rawurlencode($token)
+            );
+            return;
+        }
+
+        $repository = new UserRepository(db());
+
+        $updated = $token !== ''
+            && $repository->consumePasswordReset(
+                hash('sha256', $token),
+                password_hash($password, PASSWORD_DEFAULT)
+            );
+
+        if (!$updated) {
+            flash(
+                'error',
+                'Ce lien est invalide, expiré ou a déjà été utilisé. Demandez un nouveau lien.'
+            );
+            redirect_to('/mot-de-passe/oublie');
+            return;
+        }
+
+        flash(
+            'success',
+            'Votre mot de passe a été réinitialisé. Vous pouvez vous connecter.'
+        );
+        redirect_to('/connexion');
+    }
+
+    private static function sendPasswordResetLink(
+        string $email,
+        string $name,
+        string $url
+    ): void {
+        $subjectText = 'Réinitialisation de votre mot de passe · ' . APP_NAME;
+        $subject = '=?UTF-8?B?' . base64_encode($subjectText) . '?=';
+
+        $message = "Bonjour $name,\n\n"
+            . "Pour choisir un nouveau mot de passe, ouvrez ce lien dans l'heure :\n"
+            . "$url\n\n"
+            . "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.";
+
+        $headers = 'From: ' . PASSWORD_RESET_MAIL_FROM . "\r\n"
+            . "Content-Type: text/plain; charset=UTF-8\r\n";
+
+        if (PASSWORD_RESET_MAIL_MODE === 'real') {
+            if (!mail($email, $subject, $message, $headers)) {
+                error_log('Échec de l’envoi de l’e-mail de réinitialisation.');
+            }
+
+            return;
+        }
+
+        // Mode simulé : le lien est écrit dans le journal PHP, pas affiché sur la page.
+        error_log(
+            "[SIMULATION E-MAIL RESET] Destinataire: $email | Lien: $url"
+        );
     }
 }
