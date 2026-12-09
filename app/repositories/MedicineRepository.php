@@ -123,23 +123,85 @@ class MedicineRepository
         return $stmt->fetchAll(PDO::FETCH_COLUMN);
     }
 
-    private function searchCondition(string $q): array
-    {
-        if ($q === '') {
-            return ['', []];
+    public function create(
+        array $medicine,
+        array $packagings,
+        int $openingStock,
+        int $createdBy
+    ): int {
+        $this->pdo->beginTransaction();
+
+        try {
+            $categoryId = $this->categoryId($medicine['category']);
+
+            $stmt = $this->pdo->prepare(
+                'INSERT INTO medicines (
+                    code,
+                    name,
+                    active_ingredient,
+                    strength,
+                    dosage_form,
+                    prescription_required,
+                    base_unit,
+                    category_id,
+                    alert_threshold
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            );
+
+            $stmt->execute([
+                $medicine['code'],
+                $medicine['name'],
+                $medicine['active_ingredient'],
+                $medicine['strength'],
+                $medicine['dosage_form'],
+                $medicine['prescription_required'],
+                $medicine['base_unit'],
+                $categoryId,
+                $medicine['alert_threshold'],
+            ]);
+
+            $medicineId = (int) $this->pdo->lastInsertId();
+
+            $this->savePackagings($medicineId, $packagings);
+
+            if ($openingStock > 0) {
+                $stmt = $this->pdo->prepare(
+                    "INSERT INTO stock_movements
+                        (medicine_id, kind, quantity_base, note, created_by)
+                    VALUES (?, 'opening', ?, 'Stock initial saisi manuellement', ?)"
+                );
+
+                $stmt->execute([$medicineId, $openingStock, $createdBy]);
+            }
+
+            $this->pdo->commit();
+
+            return $medicineId;
+        } catch (\Throwable $error) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+
+            throw $error;
         }
+    }
 
-        $like = '%' . $q . '%';
+    private function savePackagings(int $medicineId, array $packagings): void
+    {
+        $stmt = $this->pdo->prepare(
+            'INSERT INTO medicine_packagings
+                (medicine_id, label, units_per_pack, price_ar, is_active)
+            VALUES (?, ?, ?, ?, 1)'
+        );
 
-        return [
-            " WHERE (
-                m.name LIKE ? COLLATE NOCASE
-                OR m.code LIKE ? COLLATE NOCASE
-                OR COALESCE(m.active_ingredient, '') LIKE ? COLLATE NOCASE
-                OR COALESCE(m.strength, '') LIKE ? COLLATE NOCASE
-            )",
-            [$like, $like, $like, $like]
-        ];
+        foreach ($packagings as $packaging) {
+            $stmt->execute([
+                $medicineId,
+                $packaging['label'],
+                $packaging['units_per_pack'],
+                $packaging['price_ar'],
+            ]);
+        }
     }
 
     public function countMedicines(

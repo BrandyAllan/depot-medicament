@@ -67,6 +67,84 @@ class MedicineController {
         render_view('medicines/form', 'Nouveau médicament', ['editing' => false, 'action' => '/gestion/medicaments', 'medicine' => [], 'packagings' => [['label' => 'Unité', 'units_per_pack' => 1, 'price_ar' => 0]], 'fields' => $medecinesRepo->fields(false)]);
     }
 
+    public static function store(): void
+    {
+        $user = require_roles(['gestionnaire', 'administrateur']);
+        verify_csrf();
+
+        $code = trim($_POST['code'] ?? '');
+        $name = trim($_POST['name'] ?? '');
+        $form = trim($_POST['dosage_form'] ?? '');
+        $base = trim($_POST['base_unit'] ?? '');
+
+        $labels = $_POST['pack_label'] ?? [];
+        $units = $_POST['pack_units'] ?? [];
+        $prices = $_POST['pack_price'] ?? [];
+
+        if (
+            $code === ''
+            || $name === ''
+            || $form === ''
+            || $base === ''
+            || !is_array($labels)
+            || count($labels) === 0
+            || !is_array($units)
+            || !is_array($prices)
+            || count($labels) !== count($units)
+            || count($labels) !== count($prices)
+        ) {
+            flash('error', 'Complétez les champs obligatoires et ajoutez un conditionnement.');
+            redirect_to('/gestion/medicaments/nouveau');
+            return;
+        }
+
+        $packagings = [];
+
+        foreach ($labels as $index => $label) {
+            $label = trim((string) $label);
+            $unitCount = filter_var($units[$index] ?? null, FILTER_VALIDATE_INT);
+            $price = filter_var($prices[$index] ?? null, FILTER_VALIDATE_INT);
+
+            if ($label === '' || $unitCount === false || $unitCount < 1 || $price === false || $price < 0) {
+                flash('error', 'Vérifiez les libellés, unités et prix des conditionnements.');
+                redirect_to('/gestion/medicaments/nouveau');
+                return;
+            }
+
+            $packagings[] = [
+                'label' => $label,
+                'units_per_pack' => $unitCount,
+                'price_ar' => $price,
+            ];
+        }
+
+        $medicine = [
+            'code' => $code,
+            'name' => $name,
+            'active_ingredient' => trim($_POST['active_ingredient'] ?? ''),
+            'strength' => trim($_POST['strength'] ?? ''),
+            'dosage_form' => $form,
+            'prescription_required' => !empty($_POST['prescription_required']) ? 1 : 0,
+            'base_unit' => $base,
+            'category' => trim($_POST['category'] ?? ''),
+            'alert_threshold' => max(0, (int) ($_POST['alert_threshold'] ?? 0)),
+        ];
+
+        $openingStock = max(0, (int) ($_POST['opening_stock'] ?? 0));
+
+        try {
+            $repository = new MedicineRepository(db());
+            $repository->create($medicine, $packagings, $openingStock, (int) $user['id']);
+
+            flash('success', 'Médicament créé.');
+            redirect_to('/gestion/medicaments');
+        } catch (\Throwable $error) {
+            error_log($error->getMessage());
+            flash('error', 'Création impossible. Vérifiez le code unique et les conditionnements.');
+            redirect_to('/gestion/medicaments/nouveau');
+        }
+    }
+
     public static function editForm(string $id) {
         require_roles(['gestionnaire', 'administrateur']);
         $pdo = db();
@@ -125,10 +203,6 @@ class MedicineController {
         }
 
         redirect_to('/gestion/medicaments');
-    }
-
-    public static function store() {
-
     }
 
     public static function delete(string $id): void
