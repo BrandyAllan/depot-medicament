@@ -89,11 +89,16 @@ class CatalogController
             return;
         }
 
+        $breadcrumbs = [
+            ['label' => 'Médicaments', 'url' => '/medicaments'],
+            ['label' => $medicine['name'] ?? 'Fiche médicament'],
+        ];
         $packagings = $repository->getActivePackagings((int) $id);
 
         render_view('catalog/show', 'Fiche médicament', [
             'medicine' => $medicine,
             'packagings' => $packagings,
+            'breadcrumbs' => $breadcrumbs,
         ]);
     }
 }

@@ -16,8 +16,17 @@
     </header>
     <main class="container">
         <div class="breadcrumb">
-            <a href="/">Accueil</a> 
-            <?php if($title != "Accueil"): ?> 
+            <a href="/">Accueil</a>
+            <?php if (!empty($breadcrumbs) && is_array($breadcrumbs)): ?>
+                <?php foreach ($breadcrumbs as $crumb): ?>
+                    <span>/</span>
+                    <?php if (!empty($crumb['url'])): ?>
+                        <a href="<?= e($crumb['url']) ?>"><?= e($crumb['label']) ?></a>
+                    <?php else: ?>
+                        <span><?= e($crumb['label']) ?></span>
+                    <?php endif; ?>
+                <?php endforeach; ?>
+            <?php elseif ($title !== 'Accueil'): ?>
                 <span>/</span>
                 <?= e($title) ?>
             <?php endif; ?>

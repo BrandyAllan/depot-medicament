@@ -192,3 +192,23 @@ document.addEventListener('DOMContentLoaded', () => {
 
   paidInput?.addEventListener('input', updateTotal);
 });
+document.addEventListener('submit', (event) => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement)) {
+        return;
+    }
+
+    const submitBtn = form.querySelector('button[type="submit"], button:not([type])');
+    if (!submitBtn || submitBtn.dataset.submitting === 'true') {
+        return;
+    }
+
+    submitBtn.dataset.submitting = 'true';
+    submitBtn.disabled = true;
+    submitBtn.classList.add('is-loading');
+
+    if (!submitBtn.dataset.originalText) {
+        submitBtn.dataset.originalText = submitBtn.textContent.trim();
+    }
+    submitBtn.textContent = submitBtn.dataset.loadingText || 'Enregistrement…';
+});

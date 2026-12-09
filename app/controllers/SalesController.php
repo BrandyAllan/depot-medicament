@@ -21,7 +21,12 @@ class SalesController
     public static function create(): void
     {
         require_roles(self::ROLES);
-        render_view('sales/create', 'Nouvelle vente');
+        render_view('sales/create', 'Nouvelle vente', [
+            'breadcrumbs' => [
+                ['label' => 'Ventes', 'url' => '/ventes'],
+                ['label' => 'Nouvelle vente'],
+            ],
+        ]);
     }
 
     public static function searchMedicines(): void
@@ -63,6 +68,16 @@ class SalesController
             $offset
         );
 
+        $breadcrumbs = $onlyDue
+            ? [
+                ['label' => 'Tableau de bord', 'url' => '/admin/dashboard'],
+                ['label' => 'Ventes', 'url' => '/ventes'],
+                ['label' => 'Paiements incomplets'],
+            ]
+            : [
+                ['label' => 'Ventes'],
+            ];
+
         render_view('sales/index', 'Ventes', [
             'sales'   => $sales,
             'from'    => $from,
@@ -70,6 +85,7 @@ class SalesController
             'onlyDue' => $onlyDue,
             'sort'    => $sort,
             'pages'   => $pages,
+            'breadcrumbs' => $breadcrumbs,
         ]);
     }
 
@@ -201,15 +217,21 @@ class SalesController
         $lines = $repo->findLinesBySaleId($saleId);
         $payments = $repo->findPaymentsBySaleId($saleId);
 
+        $breadcrumbs = [
+            ['label' => 'Ventes', 'url' => '/ventes'],
+            ['label' => 'Vente #' . (int) $sale['id']],
+        ];
+
         render_view('sales/show', 'Détail vente', [
             'sale'     => $sale,
             'lines'    => $lines,
             'payments' => $payments,
             'balance'  => (int) $sale['total_ar'] - (int) $sale['paid'],
+            'breadcrumbs' => $breadcrumbs,
         ]);
     }
 
-    public static function receivePayment(string $id): void
+public static function receivePayment(string $id): void
     {
         $user = require_roles(self::ROLES);
         verify_csrf();
@@ -220,8 +242,11 @@ class SalesController
         try {
             self::repo()->addPaymentToSale((int) $id, (int) $user['id'], $amount, $method);
             flash('success', 'Paiement enregistré.');
-        } catch (Throwable $error) {
+        } catch (RuntimeException $error) {
             flash('error', $error->getMessage());
+        } catch (Throwable $error) {
+            error_log($error->getMessage());
+            flash('error', 'Impossible d’enregistrer le paiement. Vérifiez le montant et réessayez.');
         }
 
         redirect_to('/ventes/' . (int) $id);

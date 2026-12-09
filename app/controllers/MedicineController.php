@@ -64,7 +64,10 @@ class MedicineController {
         require_roles(['gestionnaire', 'administrateur']);
         $medecinesRepo = new MedicineRepository(db());
 
-        render_view('medicines/form', 'Nouveau médicament', ['editing' => false, 'action' => '/gestion/medicaments', 'medicine' => [], 'packagings' => [['label' => 'Unité', 'units_per_pack' => 1, 'price_ar' => 0]], 'fields' => $medecinesRepo->fields(false)]);
+        render_view('medicines/form', 'Nouveau médicament', [
+            'editing' => false, 'action' => '/gestion/medicaments', 'medicine' => [], 'packagings' => [['label' => 'Unité', 'units_per_pack' => 1, 'price_ar' => 0]], 'fields' => $medecinesRepo->fields(false),
+            'breadcrumbs' => [['label' => 'Gestion médicaments', 'url' => '/gestion/medicaments'],['label' => 'Nouveau médicament'],],
+            ]);
     }
 
     public static function store(): void
@@ -156,7 +159,12 @@ class MedicineController {
             return;
         }
         $packagings = $medecinesRepo->getPackagingsByMedicineId((int)$id);
-        render_view('medicines/form', 'Modifier médicament', ['editing' => true, 'action' => '/gestion/medicaments/' . (int)$id, 'medicine' => $medicine, 'packagings' => $packagings, 'fields' => $medecinesRepo->fields(true)]);
+        render_view('medicines/form', 'Modifier médicament', [
+            'editing' => true, 'action' => '/gestion/medicaments/' . (int)$id, 'medicine' => $medicine, 
+            'packagings' => $packagings, 
+            'fields' => $medecinesRepo->fields(true),
+            'breadcrumbs' => [['label' => 'Gestion médicaments', 'url' => '/gestion/medicaments'],['label' => $medicine['code'] . ' - ' . $medicine['name']],],
+    ]);
     }
 
     public static function update() {
