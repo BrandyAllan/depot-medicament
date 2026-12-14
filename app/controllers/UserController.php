@@ -58,11 +58,27 @@ class UserController
         }
 
         try {
-            (new UserModel(db()))->create(
+            $userId = (new UserModel(db()))->create(
                 $name,
                 $email,
                 password_hash($password, PASSWORD_DEFAULT),
                 $role
+            );
+
+            $repository = new \app\repositories\UserRepository(db());
+            $repository->cleanupOldEmailVerifications();
+            $token = bin2hex(random_bytes(32));
+            $repository->createEmailVerification(
+                $userId,
+                $email,
+                'register',
+                hash('sha256', $token),
+                gmdate('Y-m-d H:i:s', time() + 3600)
+            );
+            AuthController::sendEmailVerificationLink(
+                $email,
+                $name,
+                APP_BASE_URL . '/verifier-e-mail?token=' . rawurlencode($token)
             );
 
             flash('success', 'Compte créé.');
@@ -195,17 +211,49 @@ class UserController
         }
 
         try {
+            $emailChanged = strcasecmp($email, (string) $user['email']) !== 0;
+
+            if ($emailChanged) {
+                $repository = new \app\repositories\UserRepository(db());
+                if (!$repository->emailIsAvailable(strtolower($email), (int) $user['id'])) {
+                    flash('error', 'Cette adresse e-mail est déjà utilisée.');
+                    redirect_to('/profil');
+                    return;
+                }
+
+                $model->setPendingEmail((int) $user['id'], strtolower($email));
+                $repository->cleanupOldEmailVerifications();
+                $token = bin2hex(random_bytes(32));
+                $repository->createEmailVerification(
+                    (int) $user['id'],
+                    strtolower($email),
+                    'change_email',
+                    hash('sha256', $token),
+                    gmdate('Y-m-d H:i:s', time() + 3600)
+                );
+                AuthController::sendEmailVerificationLink(
+                    strtolower($email),
+                    $name,
+                    APP_BASE_URL . '/verifier-e-mail?token=' . rawurlencode($token)
+                );
+            }
+
             $model->updateProfile(
                 (int) $user['id'],
                 $name,
-                $email,
+                (string) $user['email'],
                 $passwordHash
             );
 
             $_SESSION['user']['full_name'] = $name;
-            $_SESSION['user']['email'] = $email;
+            $_SESSION['user']['pending_email'] = $emailChanged ? strtolower($email) : null;
 
-            flash('success', 'Profil mis à jour.');
+            flash(
+                'success',
+                $emailChanged
+                    ? 'Profil mis à jour. Confirmez la nouvelle adresse avec le lien envoyé.'
+                    : 'Profil mis à jour.'
+            );
         } catch (\PDOException $error) {
             error_log($error->getMessage());
 

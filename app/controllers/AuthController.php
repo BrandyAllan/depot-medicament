@@ -31,7 +31,10 @@ class AuthController
             redirect_to('/connexion');
         }
 
-        $stmt = db()->prepare('SELECT id,full_name,email,password_hash,role,is_active FROM users WHERE email=? COLLATE NOCASE');
+        $stmt = db()->prepare(
+            'SELECT id,full_name,email,password_hash,role,is_active,email_verified_at,pending_email
+             FROM users WHERE email=? COLLATE NOCASE'
+        );
         $stmt->execute([$email]);
         $user = $stmt->fetch();
 
@@ -40,6 +43,14 @@ class AuthController
                 'email'    => 'Adresse e-mail ou mot de passe incorrect.',
             ], $old);
             flash('error', 'Veuillez corriger les champs signalés.');
+            redirect_to('/connexion');
+        }
+
+        if (empty($user['email_verified_at'])) {
+            set_form_validation([
+                'email' => 'Votre adresse e-mail doit être vérifiée avant la connexion.',
+            ], $old);
+            flash('error', 'Veuillez vérifier votre adresse e-mail avant de vous connecter.');
             redirect_to('/connexion');
         }
 
@@ -57,6 +68,101 @@ class AuthController
         session_destroy();
         Flight::redirect('/');
     }
+
+    public static function verifyEmail(): void
+    {
+        $token = trim($_GET['token'] ?? '');
+        $loggedIn = current_user();
+        $pendingEmail = $loggedIn['pending_email'] ?? null;
+        $valid = $token !== ''
+            && (new UserRepository(db()))
+                ->consumeEmailVerification(hash('sha256', $token));
+
+        if (!$valid) {
+            flash(
+                'error',
+                'Ce lien est invalide, expiré, déjà utilisé ou l’adresse est maintenant utilisée.'
+            );
+            redirect_to('/connexion');
+            return;
+        }
+
+        if ($loggedIn) {
+            $_SESSION['user']['email_verified_at'] = gmdate('Y-m-d H:i:s');
+            if ($pendingEmail) {
+                $_SESSION['user']['email'] = $pendingEmail;
+            }
+            $_SESSION['user']['pending_email'] = null;
+        }
+
+        flash('success', 'Votre adresse e-mail a été vérifiée.');
+        redirect_to(current_user() ? '/profil' : '/connexion');
+    }
+
+    public static function requestEmailVerification(): void
+    {
+        verify_csrf();
+
+        $email = strtolower(trim($_POST['email'] ?? ''));
+        $repository = new UserRepository(db());
+        $repository->cleanupOldEmailVerifications();
+
+        $account = $email !== '' ? $repository->findActiveByEmail($email) : false;
+        $targetEmail = $account['pending_email']
+            ?? ($account['email_verified_at'] ? null : $account['email'] ?? null);
+
+        if ($account && $targetEmail) {
+            $purpose = $account['pending_email'] ? 'change_email' : 'register';
+            $token = bin2hex(random_bytes(32));
+            $repository->createEmailVerification(
+                (int) $account['id'],
+                (string) $targetEmail,
+                $purpose,
+                hash('sha256', $token),
+                gmdate('Y-m-d H:i:s', time() + 3600)
+            );
+
+            self::sendEmailVerificationLink(
+                (string) $targetEmail,
+                (string) $account['full_name'],
+                APP_BASE_URL . '/verifier-e-mail?token=' . rawurlencode($token)
+            );
+        }
+
+        flash(
+            'success',
+            'Si une vérification est nécessaire pour cette adresse, un nouveau lien a été envoyé.'
+        );
+        redirect_to('/connexion');
+    }
+
+    public static function sendEmailVerificationLink(
+        string $email,
+        string $name,
+        string $url
+    ): void 
+    {
+        $subjectText = 'Vérification de votre adresse e-mail · ' . APP_NAME;
+        $subject = '=?UTF-8?B?' . base64_encode($subjectText) . '?=';
+        $message = "Bonjour $name,\n\n"
+            . "Pour vérifier cette adresse e-mail, ouvrez ce lien dans l'heure :\n"
+            . "$url\n\n"
+            . "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.";
+        $headers = 'From: ' . PASSWORD_RESET_MAIL_FROM . "\r\n"
+            . "Content-Type: text/plain; charset=UTF-8\r\n";
+
+        if (EMAIL_VERIFICATION_MAIL_MODE === 'real') {
+            if (!mail($email, $subject, $message, $headers)) {
+                error_log('Échec de l’envoi de l’e-mail de vérification.');
+            }
+            return;
+        }
+
+        error_log(
+            "[SIMULATION E-MAIL VERIFICATION] Destinataire: $email | Lien: $url"
+        );
+    }
+
 
     public static function showForgotPassword(): void
     {

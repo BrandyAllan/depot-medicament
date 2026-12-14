@@ -31,4 +31,25 @@ $oldEmail = (string) old_value('email', '');
 
         <button class="btn" type="submit" style="margin-top:18px">Se connecter</button>
     </form>
+
+    <details style="margin-top:18px">
+        <summary style="cursor:pointer">Renvoyer le lien ?</summary>
+        <form method="post" action="/verifier-e-mail/renvoyer" style="margin-top:12px">
+            <?= csrf_field() ?>
+            <div class="field">
+                <label for="verification-email">Adresse e-mail</label>
+                <input
+                    id="verification-email"
+                    type="email"
+                    name="email"
+                    value="<?= e($oldEmail) ?>"
+                    autocomplete="email"
+                    required
+                >
+            </div>
+            <button class="nav-button" type="submit" style="margin-top:10px">
+                Renvoyer le lien
+            </button>
+        </form>
+    </details>
 </section>

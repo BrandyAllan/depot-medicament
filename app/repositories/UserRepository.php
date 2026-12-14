@@ -62,7 +62,7 @@ class UserRepository
     public function findActiveByEmail(string $email): array|false
     {
         $stmt = $this->pdo->prepare(
-            'SELECT id, full_name, email
+            'SELECT id, full_name, email, email_verified_at, pending_email
              FROM users
              WHERE email = ? COLLATE NOCASE
                AND is_active = 1
@@ -73,6 +73,153 @@ class UserRepository
 
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
+
+    public function emailIsAvailable(string $email, ?int $exceptUserId = null): bool
+    {
+        $stmt = $exceptUserId === null
+            ? $this->pdo->prepare('SELECT 1 FROM users WHERE email = ? COLLATE NOCASE LIMIT 1')
+            : $this->pdo->prepare('SELECT 1 FROM users WHERE email = ? COLLATE NOCASE AND id <> ? LIMIT 1');
+
+        $exceptUserId === null
+            ? $stmt->execute([$email])
+            : $stmt->execute([$email, $exceptUserId]);
+
+        return !$stmt->fetchColumn();
+    }
+
+    public function cleanupOldEmailVerifications(): void
+    {
+        $this->pdo->exec(
+            "DELETE FROM email_verifications
+             WHERE expires_at < datetime('now', '-2 days')
+                OR used_at IS NOT NULL"
+        );
+    }
+
+    public function createEmailVerification(
+        int $userId,
+        string $targetEmail,
+        string $purpose,
+        string $tokenHash,
+        string $expiresAt
+    ): void {
+        $this->pdo->beginTransaction();
+
+        try {
+            $stmt = $this->pdo->prepare(
+                'UPDATE email_verifications
+                 SET used_at = CURRENT_TIMESTAMP
+                 WHERE user_id = ? AND purpose = ? AND used_at IS NULL'
+            );
+            $stmt->execute([$userId, $purpose]);
+
+            $stmt = $this->pdo->prepare(
+                'INSERT INTO email_verifications
+                    (user_id, target_email, purpose, token_hash, expires_at)
+                 VALUES (?, ?, ?, ?, ?)'
+            );
+            $stmt->execute([$userId, $targetEmail, $purpose, $tokenHash, $expiresAt]);
+
+            $this->pdo->commit();
+        } catch (\Throwable $error) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $error;
+        }
+    }
+
+    public function hasValidEmailVerification(string $tokenHash): bool
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT 1
+             FROM email_verifications
+             WHERE token_hash = ?
+               AND used_at IS NULL
+               AND expires_at > CURRENT_TIMESTAMP
+             LIMIT 1"
+        );
+        $stmt->execute([$tokenHash]);
+
+        return (bool) $stmt->fetchColumn();
+    }
+
+    public function consumeEmailVerification(string $tokenHash): bool
+    {
+        $this->pdo->beginTransaction();
+
+        try {
+            $stmt = $this->pdo->prepare(
+                "SELECT id, user_id, target_email, purpose
+                 FROM email_verifications
+                 WHERE token_hash = ?
+                   AND used_at IS NULL
+                   AND expires_at > CURRENT_TIMESTAMP
+                 LIMIT 1"
+            );
+            $stmt->execute([$tokenHash]);
+            $verification = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$verification) {
+                $this->pdo->rollBack();
+                return false;
+            }
+
+            $userId = (int) $verification['user_id'];
+            $targetEmail = (string) $verification['target_email'];
+
+            if (!$this->emailIsAvailable($targetEmail, $userId)) {
+                $this->pdo->rollBack();
+                return false;
+            }
+
+            $stmt = $this->pdo->prepare(
+                "UPDATE email_verifications
+                 SET used_at = CURRENT_TIMESTAMP
+                 WHERE id = ? AND used_at IS NULL AND expires_at > CURRENT_TIMESTAMP"
+            );
+            $stmt->execute([(int) $verification['id']]);
+            if ($stmt->rowCount() !== 1) {
+                $this->pdo->rollBack();
+                return false;
+            }
+
+            if ($verification['purpose'] === 'register') {
+                $stmt = $this->pdo->prepare(
+                    'UPDATE users SET email_verified_at = CURRENT_TIMESTAMP WHERE id = ? AND is_active = 1'
+                );
+                $stmt->execute([$userId]);
+            } else {
+                $stmt = $this->pdo->prepare(
+                    'UPDATE users
+                     SET email = ?, pending_email = NULL, email_verified_at = CURRENT_TIMESTAMP
+                     WHERE id = ? AND is_active = 1'
+                );
+                $stmt->execute([$targetEmail, $userId]);
+            }
+
+            if ($stmt->rowCount() !== 1) {
+                $this->pdo->rollBack();
+                return false;
+            }
+
+            $stmt = $this->pdo->prepare(
+                'UPDATE email_verifications
+                 SET used_at = CURRENT_TIMESTAMP
+                 WHERE user_id = ? AND purpose = ? AND used_at IS NULL'
+            );
+            $stmt->execute([$userId, $verification['purpose']]);
+
+            $this->pdo->commit();
+            return true;
+        } catch (\Throwable $error) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $error;
+        }
+    }
+
 
     public function cleanupOldPasswordResetRequests(): void
     {

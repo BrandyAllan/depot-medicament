@@ -67,4 +67,14 @@ Flight::route(
     ['AuthController', 'resetPassword']
 );
 
+Flight::route(
+    'GET /verifier-e-mail',
+    ['AuthController', 'verifyEmail']
+);
+
+Flight::route(
+    'POST /verifier-e-mail/renvoyer',
+    ['AuthController', 'requestEmailVerification']
+);
+
 Flight::map('notFound', function () { http_response_code(404); render_view('errors/not-found', 'Page introuvable'); });

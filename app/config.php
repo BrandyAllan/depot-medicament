@@ -18,3 +18,8 @@ define(
     'PASSWORD_RESET_MAIL_FROM',
     getenv('PASSWORD_RESET_MAIL_FROM') ?: 'noreply@depot-sante.local'
 );
+
+define(
+    'EMAIL_VERIFICATION_MAIL_MODE',
+    getenv('EMAIL_VERIFICATION_MAIL_MODE') ?: 'simulated'
+);

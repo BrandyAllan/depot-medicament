@@ -20,7 +20,7 @@ class UserModel
         $direction = strtoupper($dir) === 'DESC' ? 'DESC' : 'ASC';
 
         $stmt = $this->pdo->query(
-            "SELECT id, full_name, email, role, is_active, created_at
+            "SELECT id, full_name, email, role, is_active, email_verified_at, pending_email, created_at
             FROM users
             ORDER BY $orderBy $direction"
         );
@@ -33,13 +33,13 @@ class UserModel
         string $email,
         string $passwordHash,
         string $role
-    ): void {
+    ): int {
         $stmt = $this->pdo->prepare(
             'INSERT INTO users (full_name, email, password_hash, role)
              VALUES (?, ?, ?, ?)'
         );
-
         $stmt->execute([$name, $email, $passwordHash, $role]);
+        return (int) $this->pdo->lastInsertId();
     }
 
     public function updateRole(int $id, string $role): bool
@@ -101,5 +101,13 @@ class UserModel
             WHERE id = ?'
         );
         $stmt->execute([$name, $email, $userId]);
+    }
+
+    public function setPendingEmail(int $userId, string $email): void
+    {
+        $stmt = $this->pdo->prepare(
+            'UPDATE users SET pending_email = ? WHERE id = ?'
+        );
+        $stmt->execute([$email, $userId]);
     }
 }

@@ -38,6 +38,7 @@ $arrow = function (string $column) use ($sort, $dir): string {
                 <th><a href="<?= e($sortLink('email')) ?>">E-mail<?= $arrow('email') ?></a></th>
                 <th><a href="<?= e($sortLink('role')) ?>">Rôle<?= $arrow('role') ?></a></th>
                 <th><a href="<?= e($sortLink('status')) ?>">État<?= $arrow('status') ?></a></th>
+                <th>E-mail vérifié</th>
                 <th><a href="<?= e($sortLink('created_at')) ?>">Créé le<?= $arrow('created_at') ?></a></th>
                 <th></th>
             </tr>
@@ -53,13 +54,14 @@ $arrow = function (string $column) use ($sort, $dir): string {
                             </select></form>
                     </td>
                     <td><?= $user['is_active'] ? 'Actif' : 'Désactivé' ?></td>
+                    <td><?= $user['email_verified_at'] ? 'Oui' : 'Non' ?></td>
                     <td><?= e($user['created_at']) ?></td>
                     <td>
                         <form method="post" action="/admin/comptes/<?= (int)$user['id'] ?>/basculer" data-confirm="Modifier l’état de ce compte ?"><?= csrf_field() ?><button class="btn danger small-btn"><?= $user['is_active'] ? 'Désactiver' : 'Activer' ?></button></form>
                     </td>
                 </tr><?php endforeach; ?>
             <?php if (!$users): ?><tr>
-                    <td colspan="6" class="empty">Aucun compte.</td>
+                    <td colspan="7" class="empty">Aucun compte.</td>
                 </tr><?php endif; ?></tbody>
     </table>
 </div>

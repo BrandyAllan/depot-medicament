@@ -71,18 +71,18 @@
 
 ## Étape 2 : Vérification de l'adresse e-mail
 
-| Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
-|---|---|---|---|
-| Champ de suivi de la vérification (par exemple `email_verified_at`) | [ ] | … | … |
-| Lien de vérification envoyé à l'inscription | [ ] | … | … |
-| Renvoi possible du lien | [ ] | … | … |
-| Accès limité tant que l'adresse n'est pas vérifiée | [ ] | … | … |
-| Changement d'adresse : nouvelle adresse vérifiée avant remplacement | [ ] | … | … |
-| Ancienne adresse conservée jusqu'à la confirmation | [ ] | … | … |
+| Fonction                                                             | Fait | Date       | Réalisé par (ETU 1, ETU 2 ou les deux) |
+|----------------------------------------------------------------------|------|------------|----------------------------------------|
+| Champ de suivi de la vérification (par exemple `email_verified_at`)    | [x]  | 14/12/2026 | 4132                                   |
+| Lien de vérification envoyé à l'inscription                           | [x]  | 14/12/2026 | 4132                                   |
+| Renvoi possible du lien                                              | [x]  | 14/12/2026 | 4132                                   |
+| Accès limité tant que l'adresse n'est pas vérifiée                    | [x]  | 14/12/2026 | 4132                                   |
+| Changement d'adresse : nouvelle adresse vérifiée avant remplacement   | [x]  | 14/12/2026 | 4132                                   |
+| Ancienne adresse conservée jusqu'à la confirmation                    | [x]  | 14/12/2026 | 4132                                   |
 
 **Règle retenue pour l'accès avant vérification (fonctions bloquées ou non) et justification :**
 
-…
+La connexion est bloquée tant que `email_verified_at` est nul. Le changement d'adresse reste dans `pending_email` : l'ancien e-mail reste actif jusqu'à la validation du lien, puis remplace l'ancien et est marqué vérifié. Le lien expire après une heure, est haché en base et ne peut être utilisé qu'une fois.
 
 ---
 

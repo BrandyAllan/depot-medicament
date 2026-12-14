@@ -15,6 +15,22 @@
                 required
             >
         </div>
+        <?php if (!empty($user['pending_email'])): ?>
+            <div class="field full">
+                <p class="muted">
+                    Nouvelle adresse en attente de confirmation : <?= e($user['pending_email']) ?>
+                </p>
+                <form method="post" action="/verifier-e-mail/renvoyer" class="inline">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="email" value="<?= e($user['email']) ?>">
+                    <button class="nav-button" type="submit">Renvoyer le lien</button>
+                </form>
+            </div>
+        <?php elseif (empty($user['email_verified_at'])): ?>
+            <div class="field full">
+                <p class="muted">Cette adresse e-mail n'est pas encore vérifiée.</p>
+            </div>
+        <?php endif; ?>
         <div class="field full">
             <h2>Changer de mot de passe</h2><label>Mot de passe actuel</label><input type="password" name="old_password" autocomplete="current-password">
         </div>

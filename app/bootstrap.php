@@ -43,7 +43,10 @@ function current_user(): ?array
     if (empty($_SESSION['user'])) return null;
     if (!$checked) {
         $checked = true;
-        $st = db()->prepare('SELECT id,full_name,email,role,is_active FROM users WHERE id=?');
+        $st = db()->prepare(
+            'SELECT id,full_name,email,role,is_active,email_verified_at,pending_email
+             FROM users WHERE id=?'
+        );
         $st->execute([(int)$_SESSION['user']['id']]);
         $fresh = $st->fetch();
         if (!$fresh || !$fresh['is_active']) {
